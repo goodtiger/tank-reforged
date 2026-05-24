@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0a0a0f" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>Tank Reforged</title>
+    <style>
+      :root {
+        --tank-bg: #0a0a0f;
+        --tank-panel: #111827;
+        --tank-accent: #ff6b00;
+        --tank-text: #e5e7eb;
+        --tank-muted: #7b8497;
+        --tank-gold: #ffcc00;
+        --tank-orange: #ff6b00;
+        --tank-blue: #00f2ff;
+        --tank-green: #33ff66;
+        --tank-red: #ff4444;
+        --tank-purple: #aa44ff;
+        --tank-brick: #d4654a;
+        --tank-steel: #4a9eff;
+        --tank-water: #1a3a5c;
+        --tank-grass: #33ff66;
+        --tank-ice: #88ccff;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--tank-bg);
+        overflow: hidden;
+      }
+
+      #game-container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* CRT filter effect */
+      #game-container.crt-enabled canvas {
+        filter: contrast(1.1) brightness(0.95) saturate(1.2);
+      }
+
+      #game-container.crt-enabled::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.15) 0px,
+          rgba(0, 0, 0, 0.15) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        pointer-events: none;
+        z-index: 1000;
+      }
+
+      /* Reduce motion: disable CSS animations */
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-container"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

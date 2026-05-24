@@ -1,0 +1,25 @@
+{
+  "id": 3,
+  "name": "Maze Runner",
+  "difficulty": 2,
+  "grid": [
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "brick",  "brick", "brick",  "empty", "brick",  "brick", "brick",  "empty", "brick",  "brick", "brick",  "empty"],
+    ["empty", "brick",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "brick",  "empty"],
+    ["empty", "brick",  "empty", "brick",  "brick", "empty",  "brick", "empty",  "brick", "brick",  "empty", "brick",  "empty"],
+    ["empty", "empty",  "empty", "brick",  "empty", "empty",  "brick", "empty",  "empty", "brick",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "brick", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "brick",  "empty", "empty",  "empty", "empty",  "empty", "brick",  "empty", "empty",  "empty"],
+    ["empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty"],
+    ["empty", "brick",  "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "brick",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"]
+  ],
+  "enemies": [
+    { "type": "basic", "count": 14 },
+    { "type": "fast", "count": 4 },
+    { "type": "armor", "count": 2 }
+  ],
+  "music": "mappy"
+}

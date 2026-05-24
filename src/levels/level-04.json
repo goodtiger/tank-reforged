@@ -1,0 +1,26 @@
+{
+  "id": 4,
+  "name": "River Crossing",
+  "difficulty": 3,
+  "grid": [
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["brick", "empty",  "brick", "water",  "water", "empty",  "empty", "empty",  "water", "water",  "brick", "empty",  "brick"],
+    ["empty", "empty",  "brick", "water",  "water", "empty",  "steel", "empty",  "water", "water",  "brick", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "steel", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["brick", "brick",  "empty", "empty",  "brick", "brick",  "empty", "brick", "brick", "empty",  "empty", "brick",  "brick"],
+    ["empty", "empty",  "empty", "empty",  "brick", "empty",  "empty", "empty", "brick", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "brick", "empty",  "empty", "empty", "brick", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "brick", "brick",  "empty", "empty",  "empty", "empty",  "empty", "brick",  "brick", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "brick",  "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "brick",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"]
+  ],
+  "enemies": [
+    { "type": "basic", "count": 10 },
+    { "type": "fast", "count": 5 },
+    { "type": "power", "count": 2 },
+    { "type": "armor", "count": 3 }
+  ],
+  "music": "libble_rabble"
+}

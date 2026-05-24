@@ -1,0 +1,92 @@
+:root,
+:root[data-theme="neon"] {
+  --tr-color-background: #0a0a0f;
+  --tr-color-panel: #111827;
+  --tr-color-panel-deep: #05070c;
+  --tr-color-text: #e5e7eb;
+  --tr-color-muted: #7b8497;
+  --tr-color-gold: #ffcc00;
+  --tr-color-orange: #ff6b00;
+  --tr-color-blue: #00f2ff;
+  --tr-color-green: #33ff66;
+  --tr-color-red: #ff4444;
+  --tr-space-1: 4px;
+  --tr-space-2: 8px;
+  --tr-space-3: 12px;
+  --tr-space-4: 16px;
+  --tr-space-6: 24px;
+  --tr-radius-panel: 18px;
+  --tr-radius-control: 8px;
+  --tr-shadow-glow-gold: 0 0 18px rgba(255, 204, 0, 0.55);
+  --tr-shadow-glow-orange: 0 0 22px rgba(255, 107, 0, 0.5);
+  --tr-shadow-glow-blue: 0 0 24px rgba(0, 242, 255, 0.48);
+  --tr-backdrop-panel: blur(18px) saturate(140%);
+}
+
+:root[data-theme="classic"] {
+  --tr-color-background: #000000;
+  --tr-color-panel: #1f1f1f;
+  --tr-color-panel-deep: #0b0b0b;
+  --tr-color-text: #f8f8f8;
+  --tr-color-muted: #a0a0a0;
+  --tr-color-gold: #f8d830;
+  --tr-color-orange: #e06018;
+  --tr-color-blue: #5878f8;
+  --tr-color-green: #58d854;
+  --tr-color-red: #d82800;
+  --tr-shadow-glow-gold: none;
+  --tr-shadow-glow-orange: none;
+  --tr-shadow-glow-blue: none;
+  --tr-backdrop-panel: none;
+}
+
+body {
+  background:
+    radial-gradient(circle at 20% 18%, color-mix(in srgb, var(--tr-color-blue) 16%, transparent), transparent 28%),
+    radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--tr-color-orange) 14%, transparent), transparent 30%),
+    var(--tr-color-background);
+  color: var(--tr-color-text);
+}
+
+#game-container {
+  background:
+    linear-gradient(color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px, transparent 1px);
+  background-size: calc(var(--tr-space-6) * 2) calc(var(--tr-space-6) * 2);
+}
+
+.neon-panel {
+  background: color-mix(in srgb, var(--tr-color-panel-deep) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tr-color-blue) 72%, transparent);
+  border-radius: var(--tr-radius-panel);
+  box-shadow: var(--tr-shadow-glow-blue), inset 0 0 0 1px color-mix(in srgb, var(--tr-color-text) 10%, transparent);
+  backdrop-filter: var(--tr-backdrop-panel);
+}
+
+.neon-button {
+  background: color-mix(in srgb, var(--tr-color-panel) 76%, transparent);
+  border: 1px solid var(--tr-color-orange);
+  border-radius: var(--tr-radius-control);
+  box-shadow: var(--tr-shadow-glow-orange);
+  color: var(--tr-color-text);
+  transition:
+    box-shadow 120ms ease,
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.neon-button:hover {
+  border-color: var(--tr-color-gold);
+  box-shadow: var(--tr-shadow-glow-gold);
+  transform: translateY(calc(var(--tr-space-1) * -0.5));
+}
+
+.neon-text-gold {
+  color: var(--tr-color-gold);
+  text-shadow: var(--tr-shadow-glow-gold);
+}
+
+.neon-text-blue {
+  color: var(--tr-color-blue);
+  text-shadow: var(--tr-shadow-glow-blue);
+}

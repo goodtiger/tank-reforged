@@ -1,0 +1,26 @@
+{
+  "id": 5,
+  "name": "Ice Palace",
+  "difficulty": 3,
+  "grid": [
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["ice",   "empty",  "brick", "empty",  "ice",   "empty",  "empty", "empty",  "ice",   "empty",  "brick", "empty",  "ice"],
+    ["ice",   "empty",  "brick", "empty",  "ice",   "empty",  "steel", "empty",  "ice",   "empty",  "brick", "empty",  "ice"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "steel", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["brick", "brick",  "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "brick",  "brick"],
+    ["empty", "empty",  "empty", "ice",    "empty", "empty",  "empty", "empty",  "empty", "ice",    "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "ice",    "empty", "empty",  "empty", "empty",  "empty", "ice",    "empty", "empty",  "empty"],
+    ["brick", "empty",  "brick", "empty",  "brick", "brick",  "empty", "brick",  "brick", "empty",  "brick", "empty",  "brick"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "ice",    "empty", "empty",  "empty", "brick",  "empty", "brick",  "empty", "empty",  "empty", "ice",    "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"],
+    ["empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty", "empty",  "empty"]
+  ],
+  "enemies": [
+    { "type": "basic", "count": 8 },
+    { "type": "fast", "count": 6 },
+    { "type": "power", "count": 2 },
+    { "type": "armor", "count": 4 }
+  ],
+  "music": "default"
+}
