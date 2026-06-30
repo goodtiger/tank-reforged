@@ -1,9 +1,9 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { getCurrentLocale, t } from "@/infra/i18n/i18n";
+import { useSettingsStore } from "@/store/settingsStore";
+import { GameEvent, emit } from "@/systems/EventBus";
 import Phaser from "phaser";
 import { FONT, NEON, createNeonButton, hexToNumber, transitionTo } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
 
 interface SettingsData {
   from?: string;
@@ -93,7 +93,7 @@ export class SettingsScene extends Phaser.Scene {
 
     this.drawDivider(panelX, 304, panelWidth);
     this.renderSettings(panelX);
-    this.drawDivider(panelX, 602, panelWidth);
+    this.drawDivider(panelX, 626, panelWidth);
     this.renderControls(panelX, buttonX);
   }
 
@@ -120,69 +120,133 @@ export class SettingsScene extends Phaser.Scene {
     slider.strokeRoundedRect(panelX + 34, 366, 210, 14, 7);
 
     const themeLabel = settings.theme === "neon" ? t("settings.neon") : t("settings.classic");
-    this.add.text(panelX + 34, 410, `${t("settings.theme")}     [${settings.theme === "neon" ? "●" : "○"} ${themeLabel}]`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.blue,
-    }).setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_UP, () => {
-      useSettingsStore.getState().setTheme(settings.theme === "neon" ? "classic" : "neon");
-      this.scene.restart();
-    });
+    this.add
+      .text(
+        panelX + 34,
+        410,
+        `${t("settings.theme")}     [${settings.theme === "neon" ? "●" : "○"} ${themeLabel}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.blue,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().setTheme(settings.theme === "neon" ? "classic" : "neon");
+        this.scene.restart();
+      });
 
-    this.add.text(panelX + 34, 452, `${t("settings.crt")}      [${settings.crt ? "●" : "○"} ${settings.crt ? t("settings.crt_on").replace("[● ", "").replace("]", "") : t("settings.crt_off").replace("[○ ", "").replace("]", "")}]`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.orange,
-    }).setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_UP, () => {
-      useSettingsStore.getState().toggleCrt();
-      this.scene.restart();
-    });
+    this.add
+      .text(
+        panelX + 34,
+        452,
+        `${t("settings.crt")}      [${settings.crt ? "●" : "○"} ${settings.crt ? t("settings.crt_on").replace("[● ", "").replace("]", "") : t("settings.crt_off").replace("[○ ", "").replace("]", "")}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.orange,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().toggleCrt();
+        this.scene.restart();
+      });
 
-    this.add.text(panelX + 34, 494, `${t("settings.reduce_motion")} [${settings.reduceMotion ? "●" : "○"} ${settings.reduceMotion ? t("settings.reduce_motion_on").replace("[● ", "").replace("]", "") : t("settings.reduce_motion_off").replace("[○ ", "").replace("]", "")}]`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.green,
-    }).setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_UP, () => {
-      useSettingsStore.getState().toggleReduceMotion();
-      this.scene.restart();
-    });
+    this.add
+      .text(
+        panelX + 34,
+        494,
+        `${t("settings.reduce_motion")} [${settings.reduceMotion ? "●" : "○"} ${settings.reduceMotion ? t("settings.reduce_motion_on").replace("[● ", "").replace("]", "") : t("settings.reduce_motion_off").replace("[○ ", "").replace("]", "")}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.green,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().toggleReduceMotion();
+        this.scene.restart();
+      });
 
-    this.add.text(panelX + 34, 536, `${t("settings.colorblind")} [${settings.colorblind ? "●" : "○"} ${settings.colorblind ? t("settings.colorblind_on").replace("[● ", "").replace("]", "") : t("settings.colorblind_off").replace("[○ ", "").replace("]", "")}]`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.purple,
-    }).setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_UP, () => {
-      useSettingsStore.getState().toggleColorblind();
-      this.scene.restart();
-    });
+    this.add
+      .text(
+        panelX + 34,
+        536,
+        `${t("settings.colorblind")} [${settings.colorblind ? "●" : "○"} ${settings.colorblind ? t("settings.colorblind_on").replace("[● ", "").replace("]", "") : t("settings.colorblind_off").replace("[○ ", "").replace("]", "")}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.purple,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().toggleColorblind();
+        this.scene.restart();
+      });
 
-    this.add.text(panelX + 34, 570, `${t("settings.gamepad")} [${settings.gamepadEnabled ? "●" : "○"} ${settings.gamepadEnabled ? t("settings.gamepad_on").replace("[● ", "").replace("]", "") : t("settings.gamepad_off").replace("[○ ", "").replace("]", "")}]`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.blue,
-    }).setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.POINTER_UP, () => {
-      useSettingsStore.getState().toggleGamepadEnabled();
-      this.scene.restart();
-    });
+    this.add
+      .text(
+        panelX + 34,
+        570,
+        `${t("settings.gamepad")} [${settings.gamepadEnabled ? "●" : "○"} ${settings.gamepadEnabled ? t("settings.gamepad_on").replace("[● ", "").replace("]", "") : t("settings.gamepad_off").replace("[○ ", "").replace("]", "")}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.blue,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().toggleGamepadEnabled();
+        this.scene.restart();
+      });
+
+    const langLabel =
+      getCurrentLocale() === "zh" ? t("settings.language_zh") : t("settings.language_en");
+    this.add
+      .text(
+        panelX + 34,
+        600,
+        `${t("settings.language")}     [${getCurrentLocale() === "zh" ? "●" : "○"} ${langLabel}]`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "15px",
+          color: NEON.purple,
+        },
+      )
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.POINTER_UP, () => {
+        useSettingsStore.getState().setLanguage(getCurrentLocale() === "zh" ? "en" : "zh");
+        this.scene.restart();
+      });
   }
 
   private renderControls(panelX: number, buttonX: number): void {
-    this.add.text(panelX + 34, 632, t("settings.controls"), {
+    this.add.text(panelX + 34, 720, t("settings.controls"), {
       fontFamily: FONT.title,
       fontSize: "20px",
       color: NEON.gold,
     });
-    this.add.text(panelX + 34, 674, `${t("settings.move")}: WASD / ${t("settings.move")}\n${t("settings.fire")}: J / Space\n${t("settings.pause_key")}: P / Escape`, {
-      fontFamily: FONT.body,
-      fontSize: "15px",
-      color: NEON.text,
-      lineSpacing: 9,
-    });
+    this.add.text(
+      panelX + 34,
+      762,
+      `${t("settings.move")}: WASD / ${t("settings.move")}\n${t("settings.fire")}: J / Space\n${t("settings.pause_key")}: P / Escape`,
+      {
+        fontFamily: FONT.body,
+        fontSize: "15px",
+        color: NEON.text,
+        lineSpacing: 9,
+      },
+    );
     createNeonButton(this, {
       x: buttonX,
-      y: 802,
+      y: 854,
       width: 210,
-      height: 44,
+      height: 38,
       label: t("settings.remap"),
       borderColor: NEON.orange,
       onClick: () => undefined,

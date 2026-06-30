@@ -6,8 +6,8 @@
  */
 
 import { CELL_SIZE, GRID_ROWS } from "@/core/Constants";
-import { emit, GameEvent } from "@/systems/EventBus";
-import Phaser from "phaser";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 
 const SCALE = 4;
 const BASE_SIZE = CELL_SIZE * 2 * SCALE; // 128px
@@ -22,9 +22,10 @@ export class Base {
     this._isDestroyed = false;
 
     const pixelX = 6 * CELL_SIZE * SCALE + BASE_SIZE / 2;
-    const pixelY = HUD_OFFSET + GRID_ROWS * CELL_SIZE * SCALE + BASE_SIZE / 2;
+    const pixelY = HUD_OFFSET + (GRID_ROWS - 1) * CELL_SIZE * SCALE + BASE_SIZE / 2;
 
     this._graphics = scene.add.graphics();
+    this._graphics.setPosition(pixelX - BASE_SIZE / 2, pixelY - BASE_SIZE / 2);
     this.drawEagleEmblem();
     this._graphics.setDepth(6);
 
@@ -90,7 +91,14 @@ export class Base {
     g.strokeCircle(cx, cy, size * 0.7);
 
     g.fillStyle(0xffaa00, 0.9);
-    g.fillTriangle(cx, cy - size * 0.6, cx - size * 0.5, cy + size * 0.3, cx + size * 0.5, cy + size * 0.3);
+    g.fillTriangle(
+      cx,
+      cy - size * 0.6,
+      cx - size * 0.5,
+      cy + size * 0.3,
+      cx + size * 0.5,
+      cy + size * 0.3,
+    );
 
     g.lineStyle(4, 0xffcc00, 0.7);
     g.strokeRoundedRect(cx - size * 1.1, cy - size * 1.1, size * 2.2, size * 2.2, 8);

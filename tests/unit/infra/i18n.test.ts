@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { t, setLocale, getCurrentLocale, getAvailableLocales } from "@/infra/i18n/i18n";
+import en from "@/infra/i18n/en.json";
+import { getAvailableLocales, getCurrentLocale, setLocale, t } from "@/infra/i18n/i18n";
+import zh from "@/infra/i18n/zh.json";
 import { storage } from "@/infra/storage/LocalStorageAdapter";
+import { beforeEach, describe, expect, it } from "vitest";
 
 const LOCALE_STORAGE_KEY = "tank_reforged_locale";
 
@@ -68,6 +70,12 @@ describe("i18n", () => {
       expect(locales).toContain("zh");
       expect(locales).toContain("en");
       expect(locales.length).toBe(2);
+    });
+  });
+
+  describe("dictionaries", () => {
+    it("keeps Chinese and English keys in sync", () => {
+      expect(Object.keys(zh).sort()).toEqual(Object.keys(en).sort());
     });
   });
 

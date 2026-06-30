@@ -1,29 +1,43 @@
 import { vi } from "vitest";
 
-vi.mock("phaser", () => ({
-  Events: {
-    EventEmitter: class EventEmitter {
-      private listeners = new Map<string, Array<(...args: unknown[]) => void>>();
-      on(event: string, handler: (...args: unknown[]) => void) {
-        if (!this.listeners.has(event)) this.listeners.set(event, []);
-        this.listeners.get(event)!.push(handler);
-      }
-      once(event: string, handler: (...args: unknown[]) => void) {
-        const wrapped = (...args: unknown[]) => { handler(...args); this.off(event, wrapped); };
-        this.on(event, wrapped);
-      }
-      emit(event: string, ...args: unknown[]) {
-        for (const h of [...(this.listeners.get(event) || [])]) h(...args);
-      }
-      off(event: string, handler?: (...args: unknown[]) => void) {
-        if (!handler) { this.listeners.delete(event); return; }
-        this.listeners.set(event, (this.listeners.get(event) || []).filter((h) => h !== handler));
-      }
-      removeAllListeners() { this.listeners.clear(); }
+vi.mock("phaser", () => {
+  const Ph = {
+    Scenes: { Events: { UPDATE: "update" } },
+    Events: {
+      EventEmitter: class EventEmitter {
+        private listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+        on(event: string, handler: (...args: unknown[]) => void) {
+          if (!this.listeners.has(event)) this.listeners.set(event, []);
+          this.listeners.get(event)!.push(handler);
+        }
+        once(event: string, handler: (...args: unknown[]) => void) {
+          const wrapped = (...args: unknown[]) => {
+            handler(...args);
+            this.off(event, wrapped);
+          };
+          this.on(event, wrapped);
+        }
+        emit(event: string, ...args: unknown[]) {
+          for (const h of [...(this.listeners.get(event) || [])]) h(...args);
+        }
+        off(event: string, handler?: (...args: unknown[]) => void) {
+          if (!handler) {
+            this.listeners.delete(event);
+            return;
+          }
+          this.listeners.set(
+            event,
+            (this.listeners.get(event) || []).filter((h) => h !== handler),
+          );
+        }
+        removeAllListeners() {
+          this.listeners.clear();
+        }
+      },
     },
-  },
-  default: {},
-}));
+  };
+  return { default: Ph, Scenes: Ph.Scenes, Events: Ph.Events };
+});
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { Direction } from "@/core/Direction";
@@ -55,8 +69,55 @@ function createMockPhysics() {
   };
 }
 
+function createMockArc() {
+  const data = new Map<string, unknown>();
+  const a: Record<string, unknown> = {
+    x: 0,
+    y: 0,
+    radius: 6,
+    alpha: 1,
+    setPosition: vi.fn((x: number, y: number) => {
+      a.x = x;
+      a.y = y;
+      return a;
+    }),
+    setRadius: vi.fn(() => a),
+    setAlpha: vi.fn(() => a),
+    setDepth: vi.fn(() => a),
+    destroy: vi.fn(),
+    setData: vi.fn((k: string, v: unknown) => {
+      data.set(k, v);
+      return a;
+    }),
+    getData: vi.fn((k: string) => data.get(k)),
+  };
+  return a;
+}
+
+function createMockAdd() {
+  return { circle: vi.fn(() => createMockArc()) };
+}
+
 function createMockScene() {
-  return { physics: createMockPhysics() } as unknown as Phaser.Scene;
+  return {
+    physics: createMockPhysics(),
+    add: createMockAdd(),
+    time: { now: 0, delayedCall: vi.fn((_: number, cb: () => void) => cb()) },
+    events: { on: vi.fn(), off: vi.fn() },
+    cameras: { main: { shake: vi.fn() } },
+    tweens: { add: vi.fn(() => ({ stop: vi.fn(), remove: vi.fn() })) },
+  } as unknown as Phaser.Scene;
+}
+
+function createMinimalScene(physics: ReturnType<typeof createMockPhysics>) {
+  return {
+    physics,
+    add: createMockAdd(),
+    time: { now: 0, delayedCall: vi.fn((_: number, cb: () => void) => cb()) },
+    events: { on: vi.fn(), off: vi.fn() },
+    cameras: { main: { shake: vi.fn() } },
+    tweens: { add: vi.fn(() => ({ stop: vi.fn(), remove: vi.fn() })) },
+  } as unknown as Phaser.Scene;
 }
 
 describe("Bullet", () => {
@@ -104,7 +165,7 @@ describe("Bullet", () => {
       sprite.y = 0;
       const physics = createMockPhysics();
       physics.add.sprite.mockReturnValue(sprite);
-      const s = { physics } as unknown as Phaser.Scene;
+      const s = createMinimalScene(physics);
 
       const bullet = new Bullet(s, 400, 0, Direction.UP, 3);
       expect(bullet.isOffscreen()).toBe(true);
@@ -115,7 +176,7 @@ describe("Bullet", () => {
       sprite.y = GAME_HEIGHT + HUD_HEIGHT + 50;
       const physics = createMockPhysics();
       physics.add.sprite.mockReturnValue(sprite);
-      const s = { physics } as unknown as Phaser.Scene;
+      const s = createMinimalScene(physics);
 
       const bullet = new Bullet(s, 400, GAME_HEIGHT + HUD_HEIGHT + 50, Direction.DOWN, 3);
       expect(bullet.isOffscreen()).toBe(true);
@@ -126,7 +187,7 @@ describe("Bullet", () => {
       sprite.x = -30;
       const physics = createMockPhysics();
       physics.add.sprite.mockReturnValue(sprite);
-      const s = { physics } as unknown as Phaser.Scene;
+      const s = createMinimalScene(physics);
 
       const bullet = new Bullet(s, -30, 400, Direction.LEFT, 3);
       expect(bullet.isOffscreen()).toBe(true);
@@ -137,7 +198,7 @@ describe("Bullet", () => {
       sprite.x = GAME_WIDTH + 30;
       const physics = createMockPhysics();
       physics.add.sprite.mockReturnValue(sprite);
-      const s = { physics } as unknown as Phaser.Scene;
+      const s = createMinimalScene(physics);
 
       const bullet = new Bullet(s, GAME_WIDTH + 30, 400, Direction.RIGHT, 3);
       expect(bullet.isOffscreen()).toBe(true);
@@ -156,7 +217,7 @@ describe("Bullet", () => {
       sprite.x = GAME_WIDTH + 50;
       const physics = createMockPhysics();
       physics.add.sprite.mockReturnValue(sprite);
-      const s = { physics } as unknown as Phaser.Scene;
+      const s = createMinimalScene(physics);
 
       const bullet = new Bullet(s, GAME_WIDTH + 50, 400, Direction.RIGHT, 3);
       expect(bullet.update(16)).toBe(true);

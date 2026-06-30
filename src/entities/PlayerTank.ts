@@ -5,9 +5,9 @@
  */
 
 import { Direction } from "@/core/Direction";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 import { Tank } from "./Tank";
-import Phaser from "phaser";
 
 const PLAYER_HP = 1;
 const PLAYER_MAX_HP = 1;
@@ -24,9 +24,9 @@ export class PlayerTank extends Tank {
     scene: Phaser.Scene,
     x: number,
     y: number,
-    texture: string = "player-tank",
-    startLives: number = 3,
-    playerId: number = 1,
+    texture = "player-tank",
+    startLives = 3,
+    playerId = 1,
   ) {
     super(scene, x, y, texture, PLAYER_HP, PLAYER_MAX_HP, Direction.UP, 0);
     this.lives = startLives;
@@ -83,7 +83,11 @@ export class PlayerTank extends Tank {
   upgradeFire(): boolean {
     if (this._fireLevel >= MAX_FIRE_LEVEL) return false;
     this._fireLevel++;
-    emit(GameEvent.PLAYER_POWERUP, { type: "fire", level: this._fireLevel, playerId: this._playerId });
+    emit(GameEvent.PLAYER_POWERUP, {
+      type: "fire",
+      level: this._fireLevel,
+      playerId: this._playerId,
+    });
     return true;
   }
 
@@ -135,7 +139,13 @@ export class PlayerTank extends Tank {
   }
 
   /** Override fire to emit player-fired event. */
-  override fire(): { x: number; y: number; direction: Direction; speed: number; fireLevel: number } | null {
+  override fire(): {
+    x: number;
+    y: number;
+    direction: Direction;
+    speed: number;
+    fireLevel: number;
+  } | null {
     const bulletData = super.fire();
     if (bulletData) {
       emit(GameEvent.PLAYER_FIRED, { ...bulletData, playerId: this._playerId });

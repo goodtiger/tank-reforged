@@ -1,6 +1,15 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
+import { t } from "@/infra/i18n/i18n";
 import Phaser from "phaser";
-import { FONT, NEON, addBackgroundGrid, addFadeIn, addNeonText, hexToNumber, transitionTo } from "./shared";
+import {
+  FONT,
+  NEON,
+  addBackgroundGrid,
+  addFadeIn,
+  addNeonText,
+  hexToNumber,
+  transitionTo,
+} from "./shared";
 
 const PROGRESS_WIDTH = 520;
 const PROGRESS_HEIGHT = 28;
@@ -21,7 +30,7 @@ export class BootScene extends Phaser.Scene {
       this,
       CANVAS_WIDTH / 2,
       CANVAS_HEIGHT / 2 - 120,
-      "TANK REFORGED",
+      t("boot.title"),
       {
         fontFamily: FONT.title,
         fontSize: "42px",
@@ -36,7 +45,7 @@ export class BootScene extends Phaser.Scene {
     const frame = this.add.graphics();
     const bar = this.add.graphics();
     const percentText = this.add
-      .text(CANVAS_WIDTH / 2, progressY + 64, "LOADING 0%", {
+      .text(CANVAS_WIDTH / 2, progressY + 64, `${t("boot.loading")} 0%`, {
         fontFamily: FONT.body,
         fontSize: "20px",
         color: NEON.blue,
@@ -44,9 +53,21 @@ export class BootScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     frame.fillStyle(hexToNumber(NEON.panelDeep), 0.92);
-    frame.fillRoundedRect(progressX - 8, progressY - 8, PROGRESS_WIDTH + 16, PROGRESS_HEIGHT + 16, 8);
+    frame.fillRoundedRect(
+      progressX - 8,
+      progressY - 8,
+      PROGRESS_WIDTH + 16,
+      PROGRESS_HEIGHT + 16,
+      8,
+    );
     frame.lineStyle(2, hexToNumber(NEON.orange), 0.8);
-    frame.strokeRoundedRect(progressX - 8, progressY - 8, PROGRESS_WIDTH + 16, PROGRESS_HEIGHT + 16, 8);
+    frame.strokeRoundedRect(
+      progressX - 8,
+      progressY - 8,
+      PROGRESS_WIDTH + 16,
+      PROGRESS_HEIGHT + 16,
+      8,
+    );
 
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {
       bar.clear();
@@ -54,7 +75,7 @@ export class BootScene extends Phaser.Scene {
       bar.fillRoundedRect(progressX, progressY, PROGRESS_WIDTH * value, PROGRESS_HEIGHT, 5);
       bar.lineStyle(1, hexToNumber(NEON.white), 0.2);
       bar.strokeRoundedRect(progressX, progressY, PROGRESS_WIDTH, PROGRESS_HEIGHT, 5);
-      percentText.setText(`LOADING ${Math.round(value * 100)}%`);
+      percentText.setText(`${t("boot.loading")} ${Math.round(value * 100)}%`);
     });
 
     this.generatePlaceholderTextures();
@@ -80,7 +101,7 @@ export class BootScene extends Phaser.Scene {
       bar.clear();
       bar.fillStyle(hexToNumber(NEON.gold), 1);
       bar.fillRoundedRect(progressX, progressY, PROGRESS_WIDTH, PROGRESS_HEIGHT, 5);
-      percentText.setText("LOADING 100%");
+      percentText.setText(`${t("boot.loading")} 100%`);
     });
   }
 

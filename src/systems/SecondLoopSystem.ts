@@ -7,9 +7,9 @@
  * - Same grid layouts as the original levels
  */
 
-import type { LevelData, EnemyComposition } from "@/core/Types";
-import { loadLevelSync } from "@/levels";
+import type { EnemyComposition, LevelData } from "@/core/Types";
 import { EnemyType as EnemyTypeEnum } from "@/core/Types";
+import { loadLevelSync } from "@/levels";
 
 // ---------------------------------------------------------------------------
 // Constants

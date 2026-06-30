@@ -37,6 +37,7 @@ function createMockGraphics() {
     strokeCircle: vi.fn().mockReturnThis(),
     fillTriangle: vi.fn().mockReturnThis(),
     strokeRoundedRect: vi.fn().mockReturnThis(),
+    setPosition: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
     clear: vi.fn(),
     destroy: vi.fn(),

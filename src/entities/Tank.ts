@@ -4,6 +4,7 @@
  * Uses Phaser.Physics.Arcade.Sprite for movement and collision.
  */
 
+import { CELL_SIZE } from "@/core/Constants";
 import { Direction, toVector } from "@/core/Direction";
 import {
   BULLET_SPEED_FAST,
@@ -14,7 +15,9 @@ import {
   ICE_MIN_SLIDE,
   SHIELD_DURATION,
 } from "@/core/Physics";
-import Phaser from "phaser";
+import type Phaser from "phaser";
+
+const TANK_SIZE = CELL_SIZE * 2;
 
 /** Fire level statistics for bullet behavior. */
 export interface FireLevelStats {
@@ -55,7 +58,7 @@ export abstract class Tank {
     hp: number,
     maxHp: number,
     startDirection: Direction = Direction.UP,
-    startFireLevel: number = 0,
+    startFireLevel = 0,
   ) {
     this.scene = scene;
     this._direction = startDirection;
@@ -72,6 +75,10 @@ export abstract class Tank {
     this._flashAccumulator = 0;
 
     this._sprite = scene.physics.add.sprite(x, y, texture);
+    this._sprite.setDisplaySize?.(TANK_SIZE, TANK_SIZE);
+    const bodyWidth = TANK_SIZE / Math.abs(this._sprite.scaleX || 1);
+    const bodyHeight = TANK_SIZE / Math.abs(this._sprite.scaleY || 1);
+    this._sprite.body?.setSize?.(bodyWidth, bodyHeight, true);
     this._sprite.setCollideWorldBounds(true);
     this._sprite.setDepth(5);
     this._sprite.setImmovable(false);
@@ -199,7 +206,7 @@ export abstract class Tank {
   }
 
   /** Take damage. Returns true if the tank died. */
-  takeDamage(damage: number = 1): boolean {
+  takeDamage(damage = 1): boolean {
     if (this._isDestroyed) return false;
     if (this._isInvincible) return false;
 

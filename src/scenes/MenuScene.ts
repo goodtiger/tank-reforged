@@ -1,4 +1,6 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
+import { t } from "@/infra/i18n/i18n";
+import { useSettingsStore } from "@/store/settingsStore";
 import Phaser from "phaser";
 import {
   FONT,
@@ -14,8 +16,6 @@ import {
   hexToNumber,
   transitionTo,
 } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
 
 interface ParticleDot {
   shape: Phaser.GameObjects.Arc;
@@ -94,14 +94,14 @@ export class MenuScene extends Phaser.Scene {
       const dot = this.add.circle(
         Phaser.Math.Between(0, CANVAS_WIDTH),
         Phaser.Math.Between(0, CANVAS_HEIGHT),
-        Phaser.Math.FloatBetween(1.2, 3.2),
+        1.2 + Math.random() * (3.2 - 1.2),
         hexToNumber(color),
-        Phaser.Math.FloatBetween(0.25, 0.72),
+        0.25 + Math.random() * (0.72 - 0.25),
       );
       this.particles.push({
         shape: dot,
-        speed: Phaser.Math.FloatBetween(0.16, 0.72),
-        drift: Phaser.Math.FloatBetween(0, Math.PI * 2),
+        speed: 0.16 + Math.random() * (0.72 - 0.16),
+        drift: 0 + Math.random() * (Math.PI * 2 - 0),
       });
     }
   }
@@ -139,17 +139,29 @@ export class MenuScene extends Phaser.Scene {
     const editorUnlocked = progress.highestStage >= 35;
 
     const buttonSpecs = [
-      { label: t("menu.start_game"), action: () => transitionTo(this, "GameScene", { levelId: 1, lives: 3 }) },
+      {
+        label: t("menu.start_game"),
+        action: () => transitionTo(this, "GameScene", { levelId: 1, lives: 3 }),
+      },
       { label: t("menu.level_select"), action: () => transitionTo(this, "LevelSelectScene") },
-      { label: t("menu.two_player"), action: () => transitionTo(this, "GameScene", { levelId: 1, lives: 3, twoPlayer: true }) },
-      { label: t("menu.level_editor"), action: () => {
-        if (editorUnlocked) {
-          transitionTo(this, "LevelEditorScene");
-        } else {
-          this.showEditorLocked();
-        }
-      }},
-      { label: t("menu.settings"), action: () => transitionTo(this, "SettingsScene", { from: "MenuScene" }) },
+      {
+        label: t("menu.two_player"),
+        action: () => transitionTo(this, "GameScene", { levelId: 1, lives: 3, twoPlayer: true }),
+      },
+      {
+        label: t("menu.level_editor"),
+        action: () => {
+          if (editorUnlocked) {
+            transitionTo(this, "LevelEditorScene");
+          } else {
+            this.showEditorLocked();
+          }
+        },
+      },
+      {
+        label: t("menu.settings"),
+        action: () => transitionTo(this, "SettingsScene", { from: "MenuScene" }),
+      },
     ];
 
     buttonSpecs.forEach((spec, index) => {

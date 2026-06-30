@@ -1,32 +1,80 @@
 import { CELL_SIZE, FREEZE_DURATION, SHOVEL_DURATION } from "@/core/Constants";
 import { BonusType } from "@/core/Types";
-import { emit, GameEvent } from "@/systems/EventBus";
 import { Bonus } from "@/entities/Bonus";
-import { EnemyTank } from "@/entities/EnemyTank";
-import { Tank } from "@/entities/Tank";
-import Phaser from "phaser";
+import type { EnemyTank } from "@/entities/EnemyTank";
+import type { Tank } from "@/entities/Tank";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 
 const HUD_HEIGHT = 48;
 const SCALE = 4;
 const RENDERED_CELL = CELL_SIZE * SCALE;
 
 const BONUS_SPAWN_POSITIONS: { x: number; y: number }[] = [
-  { x: 1 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 3 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 5 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 7 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 9 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 11 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 1 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 5 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 7 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 11 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 1 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 3 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 9 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 11 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 2 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 10 * RENDERED_CELL + RENDERED_CELL / 2 },
-  { x: 10 * RENDERED_CELL + RENDERED_CELL / 2, y: HUD_HEIGHT + 10 * RENDERED_CELL + RENDERED_CELL / 2 },
+  {
+    x: 1 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 3 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 5 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 7 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 9 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 11 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 3 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 1 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 5 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 7 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 11 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 5 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 1 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 3 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 9 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 11 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 7 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 2 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 10 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
+  {
+    x: 10 * RENDERED_CELL + RENDERED_CELL / 2,
+    y: HUD_HEIGHT + 10 * RENDERED_CELL + RENDERED_CELL / 2,
+  },
 ];
 
 export interface PowerUpSystemCallbacks {

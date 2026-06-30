@@ -16,7 +16,7 @@
 
 import { BONUS_PICKUP_POINTS, EXTRA_LIFE_SCORE } from "@/core/Constants";
 import { EnemyType } from "@/core/Types";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { GameEvent, emit } from "@/systems/EventBus";
 
 // ---------------------------------------------------------------------------
 // Types

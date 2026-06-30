@@ -101,8 +101,7 @@ export function validateSettings(raw: unknown): Settings {
       merged.theme = partial.theme;
     }
     if (typeof partial.crt === "boolean") merged.crt = partial.crt;
-    if (typeof partial.reduceMotion === "boolean")
-      merged.reduceMotion = partial.reduceMotion;
+    if (typeof partial.reduceMotion === "boolean") merged.reduceMotion = partial.reduceMotion;
     if (typeof partial.colorblind === "boolean") merged.colorblind = partial.colorblind;
     if (partial.language === "zh" || partial.language === "en") {
       merged.language = partial.language;
@@ -112,7 +111,8 @@ export function validateSettings(raw: unknown): Settings {
       if (kbResult.success) merged.keybindings = kbResult.data;
     }
     if (typeof partial.gamepadEnabled === "boolean") merged.gamepadEnabled = partial.gamepadEnabled;
-    if (typeof partial.showAchievements === "boolean") merged.showAchievements = partial.showAchievements;
+    if (typeof partial.showAchievements === "boolean")
+      merged.showAchievements = partial.showAchievements;
 
     return SettingsSchema.parse(merged);
   }

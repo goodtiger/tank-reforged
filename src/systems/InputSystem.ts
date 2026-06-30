@@ -5,12 +5,12 @@
  * Pause is shared: any player pressing their pause key toggles pause.
  */
 
+import { DEFAULT_KEYBINDINGS, type KeyBinding, P2_KEYBINDINGS } from "@/config/keybindings.default";
 import { Direction } from "@/core/Direction";
-import { emit, GameEvent } from "@/systems/EventBus";
-import { DEFAULT_KEYBINDINGS, P2_KEYBINDINGS, type KeyBinding } from "@/config/keybindings.default";
 import { gamepadInput } from "@/infra/input/GamepadInput";
 import { useSettingsStore } from "@/store/settingsStore";
-import Phaser from "phaser";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 
 export interface InputState {
   direction: Direction | null;
@@ -149,7 +149,12 @@ export class PlayerInput {
 export class InputSystem {
   private playerInputs: Map<number, PlayerInput> = new Map();
 
-  constructor(scene: Phaser.Scene, twoPlayer: boolean = false, p1Bindings?: Partial<KeyBinding>, p2Bindings?: Partial<KeyBinding>) {
+  constructor(
+    scene: Phaser.Scene,
+    twoPlayer = false,
+    p1Bindings?: Partial<KeyBinding>,
+    p2Bindings?: Partial<KeyBinding>,
+  ) {
     const keyboard = scene.input.keyboard as Phaser.Input.Keyboard.KeyboardPlugin;
 
     // Player 1
@@ -163,7 +168,13 @@ export class InputSystem {
 
   /** Get input state for a specific player. */
   getPlayerInput(playerId: number): InputState {
-    return this.playerInputs.get(playerId)?.update() ?? { direction: null, fire: false, pauseJustPressed: false };
+    return (
+      this.playerInputs.get(playerId)?.update() ?? {
+        direction: null,
+        fire: false,
+        pauseJustPressed: false,
+      }
+    );
   }
 
   /** Check if any player just pressed pause. */
@@ -184,7 +195,7 @@ export class InputSystem {
       const gpState = gamepadInput.update();
       const p1State = states.get(1);
       if (p1State) {
-        if (gpState.direction && !p1State.direction) {
+        if (gpState.direction !== null && p1State.direction === null) {
           p1State.direction = gpState.direction;
         }
         if (gpState.fire) {

@@ -103,7 +103,7 @@ export class GamepadInput {
   private getDirection(gamepad: Gamepad): Direction | null {
     // D-pad takes priority over analog stick
     const dpadDir = this.getDpadDirection(gamepad);
-    if (dpadDir) return dpadDir;
+    if (dpadDir !== null) return dpadDir;
 
     // Left stick (axes 0 = horizontal, 1 = vertical)
     const axisX = gamepad.axes[0] ?? 0;

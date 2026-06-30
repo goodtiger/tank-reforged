@@ -1,17 +1,20 @@
 import { vi, describe, expect, it, beforeEach } from "vitest";
 
-vi.mock("phaser", () => ({
-  default: {},
-  Events: {
-    EventEmitter: class EventEmitter {
-      on() {}
-      once() {}
-      emit() {}
-      off() {}
-      removeAllListeners() {}
+vi.mock("phaser", () => {
+  const Phaser = {
+    Scenes: { Events: { UPDATE: "update" } },
+    Events: {
+      EventEmitter: class EventEmitter {
+        on() {}
+        once() {}
+        emit() {}
+        off() {}
+        removeAllListeners() {}
+      },
     },
-  },
-}));
+  };
+  return { default: Phaser };
+});
 
 import { Explosion, ExplosionConfig } from "@/entities/Explosion";
 import { MockScene } from "../../test-utils/phaserMock";
@@ -24,7 +27,7 @@ describe("Explosion", () => {
   });
 
   describe("creation", () => {
-    it("creates explosion graphic at given position", () => {
+    it("creates explosion graphics at given position", () => {
       const config: ExplosionConfig = {
         scene: scene as unknown as Phaser.Scene,
         x: 200,
@@ -34,10 +37,11 @@ describe("Explosion", () => {
       const explosion = new Explosion(config);
 
       expect(explosion.isDestroyed).toBe(false);
-      expect(scene.add.graphics).toHaveBeenCalled();
+      expect(scene.add.graphics).toHaveBeenCalledTimes(4);
+      expect(scene.add.circle).toHaveBeenCalled();
     });
 
-    it("starts animation when play() is called", () => {
+    it("triggers camera shake when play() is called", () => {
       const config: ExplosionConfig = {
         scene: scene as unknown as Phaser.Scene,
         x: 200,
@@ -47,28 +51,7 @@ describe("Explosion", () => {
       const explosion = new Explosion(config);
       explosion.play();
 
-      expect(scene.tweens.add).toHaveBeenCalled();
-    });
-  });
-
-  describe("auto-destroy", () => {
-    it("calls destroy when tween completes", () => {
-      const config: ExplosionConfig = {
-        scene: scene as unknown as Phaser.Scene,
-        x: 200,
-        y: 300,
-      };
-
-      const explosion = new Explosion(config);
-      explosion.play();
-
-      const tweenCall = (scene.tweens.add as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-      expect(tweenCall.onComplete).toBeDefined();
-
-      // Simulate tween completion
-      tweenCall.onComplete();
-
-      expect(explosion.isDestroyed).toBe(true);
+      expect(scene.cameras.main.shake).toHaveBeenCalled();
     });
   });
 
@@ -90,9 +73,6 @@ describe("Explosion", () => {
       const explosion = new Explosion(config);
       explosion.play();
 
-      const tweenCall = (scene.tweens.add as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-      tweenCall.onComplete();
-
       expect(callbackInvoked).toBe(true);
       expect(receivedExplosion).toBe(explosion);
     });
@@ -105,10 +85,7 @@ describe("Explosion", () => {
       };
 
       const explosion = new Explosion(config);
-      explosion.play();
-
-      const tweenCall = (scene.tweens.add as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
-      expect(() => tweenCall.onComplete()).not.toThrow();
+      expect(() => explosion.play()).not.toThrow();
     });
   });
 

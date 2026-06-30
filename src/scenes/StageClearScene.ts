@@ -1,4 +1,7 @@
 import { CANVAS_WIDTH } from "@/config/phaser";
+import { t } from "@/infra/i18n/i18n";
+import { useSettingsStore } from "@/store/settingsStore";
+import { isSecondLoop } from "@/systems/SecondLoopSystem";
 import Phaser from "phaser";
 import {
   FONT,
@@ -9,13 +12,10 @@ import {
   createNeonButton,
   formatScore,
   getProgress,
-  saveProgress,
   hexToNumber,
+  saveProgress,
   transitionTo,
 } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
-import { isSecondLoop } from "@/systems/SecondLoopSystem";
 
 interface StageClearData {
   level?: number;
@@ -94,7 +94,12 @@ export class StageClearScene extends Phaser.Scene {
         height: 48,
         label: t("stageclear.next"),
         borderColor: NEON.gold,
-        onClick: () => transitionTo(this, "GameScene", { levelId: nextLevel, lives: this.lives, score: this.score }),
+        onClick: () =>
+          transitionTo(this, "GameScene", {
+            levelId: nextLevel,
+            lives: this.lives,
+            score: this.score,
+          }),
       });
     } else if (isAll35Complete) {
       this.add

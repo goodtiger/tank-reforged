@@ -1,4 +1,6 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
+import { t } from "@/infra/i18n/i18n";
+import { useSettingsStore } from "@/store/settingsStore";
 import Phaser from "phaser";
 import {
   FONT,
@@ -11,8 +13,6 @@ import {
   hexToNumber,
   transitionTo,
 } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
 
 interface GameOverData {
   score?: number;

@@ -15,7 +15,10 @@
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from "@/config/phaser";
 import type { LevelData } from "@/core/Types";
-import { TileType, EnemyType } from "@/core/Types";
+import { EnemyType, TileType } from "@/core/Types";
+import { t } from "@/infra/i18n/i18n";
+import { type CustomLevelRecord, customLevelsDB } from "@/infra/storage/IndexedDBAdapter";
+import { decodeLevel, encodeLevel } from "@/systems/LevelCodec";
 import Phaser from "phaser";
 import {
   FONT,
@@ -27,9 +30,6 @@ import {
   hexToNumber,
   transitionTo,
 } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { customLevelsDB, type CustomLevelRecord } from "@/infra/storage/IndexedDBAdapter";
-import { encodeLevel, decodeLevel } from "@/systems/LevelCodec";
 import { getProgress } from "./shared";
 
 // ---------------------------------------------------------------------------
@@ -96,7 +96,7 @@ export class LevelEditorScene extends Phaser.Scene {
   private cellGraphics: Phaser.GameObjects.Graphics[][] = [];
   private toolButtons: Phaser.GameObjects.Container[] = [];
   private nameText?: Phaser.GameObjects.Text;
-  private levelName = "Custom Level";
+  private levelName = "";
   private notificationText?: Phaser.GameObjects.Text;
   private notificationTimer = 0;
 
@@ -128,6 +128,11 @@ export class LevelEditorScene extends Phaser.Scene {
       this.loadLevelData(data.loadLevel);
     } else if (data?.loadCustomId) {
       this.loadCustomLevel(data.loadCustomId);
+    }
+
+    if (this.levelName === "") {
+      this.levelName = t("level_editor.level_name");
+      if (this.nameText) this.nameText.setText(this.levelName);
     }
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.shutdown, this);
@@ -260,11 +265,13 @@ export class LevelEditorScene extends Phaser.Scene {
     });
 
     // Level name input (simple text display with click to edit)
-    this.nameText = this.add.text(EDITOR_LEFT + EDITOR_WIDTH / 2, EDITOR_TOP - 32, this.levelName, {
-      fontFamily: FONT.body,
-      fontSize: "18px",
-      color: NEON.text,
-    }).setOrigin(0.5);
+    this.nameText = this.add
+      .text(EDITOR_LEFT + EDITOR_WIDTH / 2, EDITOR_TOP - 32, this.levelName, {
+        fontFamily: FONT.body,
+        fontSize: "18px",
+        color: NEON.text,
+      })
+      .setOrigin(0.5);
 
     this.nameText.setInteractive({ useHandCursor: true });
     this.nameText.on(Phaser.Input.Events.POINTER_UP, () => {
@@ -311,7 +318,7 @@ export class LevelEditorScene extends Phaser.Scene {
   private refreshGridDisplay(): void {
     for (let row = 0; row < GRID_ROWS; row++) {
       for (let col = 0; col < GRID_COLS; col++) {
-        if (this.cellGraphics[row] && this.cellGraphics[row][col]) {
+        if (this.cellGraphics[row]?.[col]) {
           this.drawCell(row, col, this.cellGraphics[row][col]);
         }
       }
@@ -323,7 +330,7 @@ export class LevelEditorScene extends Phaser.Scene {
 
   private paintCell(row: number, col: number): void {
     this.grid[row][col] = this.selectedTool;
-    if (this.cellGraphics[row] && this.cellGraphics[row][col]) {
+    if (this.cellGraphics[row]?.[col]) {
       this.drawCell(row, col, this.cellGraphics[row][col]);
     }
   }
@@ -373,11 +380,13 @@ export class LevelEditorScene extends Phaser.Scene {
     g.fillRect(-width / 2 + 6, -height / 2 + 6, 16, height - 12);
 
     // Label
-    const label = this.add.text(-width / 2 + 30, 0, t(tool.labelKey), {
-      fontFamily: FONT.body,
-      fontSize: "14px",
-      color: NEON.text,
-    }).setOrigin(0, 0.5);
+    const label = this.add
+      .text(-width / 2 + 30, 0, t(tool.labelKey), {
+        fontFamily: FONT.body,
+        fontSize: "14px",
+        color: NEON.text,
+      })
+      .setOrigin(0, 0.5);
 
     const zone = this.add.zone(0, 0, width, height);
     zone.setInteractive({ useHandCursor: true });
@@ -421,10 +430,22 @@ export class LevelEditorScene extends Phaser.Scene {
     }> = [
       { labelKey: "level_editor.save", borderColor: NEON.green, action: () => this.saveLevel() },
       { labelKey: "level_editor.play", borderColor: NEON.blue, action: () => this.playTest() },
-      { labelKey: "level_editor.export", borderColor: NEON.orange, action: () => this.exportLevel() },
-      { labelKey: "level_editor.import", borderColor: NEON.purple, action: () => this.importLevel() },
+      {
+        labelKey: "level_editor.export",
+        borderColor: NEON.orange,
+        action: () => this.exportLevel(),
+      },
+      {
+        labelKey: "level_editor.import",
+        borderColor: NEON.purple,
+        action: () => this.importLevel(),
+      },
       { labelKey: "level_editor.clear", borderColor: NEON.red, action: () => this.clearGrid() },
-      { labelKey: "level_editor.back", borderColor: NEON.blue, action: () => transitionTo(this, "MenuScene") },
+      {
+        labelKey: "level_editor.back",
+        borderColor: NEON.blue,
+        action: () => transitionTo(this, "MenuScene"),
+      },
     ];
 
     actions.forEach((action, index) => {
@@ -509,7 +530,7 @@ export class LevelEditorScene extends Phaser.Scene {
       prompt(t("level_editor.export"), code);
     }
 
-    this.showNotification("Code copied!");
+    this.showNotification(t("level_editor.code_copied"));
   }
 
   private importLevel(): void {
@@ -533,7 +554,7 @@ export class LevelEditorScene extends Phaser.Scene {
   }
 
   private promptForName(): void {
-    const newName = prompt("Level name:", this.levelName);
+    const newName = prompt(t("level_editor.level_name_prompt"), this.levelName);
     if (newName && newName.trim().length > 0) {
       this.levelName = newName.trim();
       if (this.nameText) {
@@ -547,11 +568,14 @@ export class LevelEditorScene extends Phaser.Scene {
   // -----------------------------------------------------------------------
 
   private createNotification(): void {
-    this.notificationText = this.add.text(CANVAS_WIDTH / 2, CANVAS_HEIGHT - 30, "", {
-      fontFamily: FONT.body,
-      fontSize: "16px",
-      color: NEON.green,
-    }).setOrigin(0.5).setAlpha(0);
+    this.notificationText = this.add
+      .text(CANVAS_WIDTH / 2, CANVAS_HEIGHT - 30, "", {
+        fontFamily: FONT.body,
+        fontSize: "16px",
+        color: NEON.green,
+      })
+      .setOrigin(0.5)
+      .setAlpha(0);
   }
 
   private showNotification(message: string): void {

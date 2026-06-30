@@ -45,7 +45,10 @@ export class Synthesizer {
 
     oscillator.type = preset.type;
     oscillator.frequency.setValueAtTime(preset.startFrequency, now);
-    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, preset.endFrequency), now + durationSeconds);
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(1, preset.endFrequency),
+      now + durationSeconds,
+    );
 
     gainNode.gain.setValueAtTime(0.001, now);
     gainNode.gain.linearRampToValueAtTime(preset.peakGain, now + 0.006);

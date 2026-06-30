@@ -4,17 +4,17 @@
  * beyond per-enemy timers. Uses an injectable RNG for reproducible tests.
  */
 
-import { Direction, opposite, toVector } from "@/core/Direction";
-import { CELL_SIZE, GRID_COLS, GRID_ROWS } from "@/core/Constants";
-import { Grid } from "@/core/Grid";
-import { TileType } from "@/core/Types";
 import {
+  type AIProfile,
   AI_PROFILES,
   BASE_TARGET_POSITION,
   RANDOM_TURN_MAX_FRAMES,
   RANDOM_TURN_MIN_FRAMES,
-  type AIProfile,
 } from "@/config/enemies";
+import { CELL_SIZE, GRID_COLS, GRID_ROWS } from "@/core/Constants";
+import { Direction, opposite, toVector } from "@/core/Direction";
+import { Grid } from "@/core/Grid";
+import { TileType } from "@/core/Types";
 import type { EnemyTank } from "@/entities/EnemyTank";
 
 /** Position used for distance / line-of-sight checks. */
@@ -167,16 +167,14 @@ export class AISystem {
     }
 
     if (from.row === to.row) {
-      const [lo, hi] =
-        from.col < to.col ? [from.col + 1, to.col] : [to.col, from.col - 1];
+      const [lo, hi] = from.col < to.col ? [from.col + 1, to.col] : [to.col, from.col - 1];
       for (let c = lo; c <= hi; c++) {
         if (this.isLOSBlocker(grid, from.row, c)) return false;
       }
       return true;
     }
 
-    const [lo, hi] =
-      from.row < to.row ? [from.row + 1, to.row] : [to.row, from.row - 1];
+    const [lo, hi] = from.row < to.row ? [from.row + 1, to.row] : [to.row, from.row - 1];
     for (let r = lo; r <= hi; r++) {
       if (this.isLOSBlocker(grid, r, from.col)) return false;
     }

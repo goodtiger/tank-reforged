@@ -13,11 +13,12 @@ function createMockSprite() {
     setAngle: vi.fn(),
     setAlpha: vi.fn(),
     setTint: vi.fn(),
+    setDisplaySize: vi.fn(),
     setActive: vi.fn(),
     setVisible: vi.fn(),
     setPosition: vi.fn(),
     destroy: vi.fn(),
-    body: { enable: true },
+    body: { enable: true, setSize: vi.fn() },
     x: 100,
     y: 100,
   };

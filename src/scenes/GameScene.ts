@@ -1,26 +1,30 @@
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
 import { CELL_SIZE, GAME_HEIGHT, HUD_HEIGHT } from "@/core/Constants";
-import { CANVAS_WIDTH } from "@/config/phaser";
-import { Direction } from "@/core/Direction";
-import { TileType, EnemyType, LevelData } from "@/core/Types";
-import { PlayerTank, EnemyTank, Bullet, Base, Explosion } from "@/entities";
-import { AISystem, AIGameState, BASE_TARGET_POSITION } from "@/systems/AISystem";
+import type { Direction } from "@/core/Direction";
+import type { EnemyType, LevelData, TileType } from "@/core/Types";
+import { Base, Bullet, EnemyTank, Explosion, PlayerTank } from "@/entities";
+import { t } from "@/infra/i18n/i18n";
+import { TouchInput } from "@/infra/input/TouchInput";
+import { loadLevelSync } from "@/levels";
+import { useSettingsStore } from "@/store/settingsStore";
+import { type AIGameState, AISystem, BASE_TARGET_POSITION } from "@/systems/AISystem";
 import { BulletSystem } from "@/systems/BulletSystem";
 import { CollisionSystem } from "@/systems/CollisionSystem";
-import { GameEvent, on, off } from "@/systems/EventBus";
-import { GameStateSystem, GameState } from "@/systems/GameStateSystem";
-import { InputSystem, type InputState } from "@/systems/InputSystem";
+import { GameEvent, off, on } from "@/systems/EventBus";
+import { GameState, GameStateSystem } from "@/systems/GameStateSystem";
+import { type InputState, InputSystem } from "@/systems/InputSystem";
 import { PowerUpSystem, type PowerUpSystemCallbacks } from "@/systems/PowerUpSystem";
 import { ScoreSystem } from "@/systems/ScoreSystem";
+import {
+  getSpawnIntervalMultiplier,
+  isSecondLoop,
+  loadLevelForStage,
+} from "@/systems/SecondLoopSystem";
 import { SoundSystem } from "@/systems/SoundSystem";
 import { TerrainRenderer } from "@/systems/TerrainRenderer";
 import { WaveSystem } from "@/systems/WaveSystem";
-import { loadLevelSync } from "@/levels";
-import { loadLevelForStage, isSecondLoop, getSpawnIntervalMultiplier } from "@/systems/SecondLoopSystem";
-import { FONT, NEON, addHudGlass, formatScore, hexToNumber, transitionTo } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
-import { TouchInput } from "@/infra/input/TouchInput";
 import Phaser from "phaser";
+import { FONT, NEON, addHudGlass, formatScore, hexToNumber, transitionTo } from "./shared";
 
 // ---------------------------------------------------------------------------
 // Coordinate conversion: base (16px cells) → rendered (64px cells + HUD)
@@ -39,9 +43,9 @@ function baseToRenderedY(baseY: number): number {
 
 // Scaled spawn points for enemy creation.
 const RENDERED_SPAWN_POINTS = [
-  { x: baseToRenderedX(8), y: baseToRenderedY(8) },     // top-left
-  { x: baseToRenderedX(104), y: baseToRenderedY(8) },   // top-center
-  { x: baseToRenderedX(200), y: baseToRenderedY(8) },   // top-right
+  { x: baseToRenderedX(8), y: baseToRenderedY(8) }, // top-left
+  { x: baseToRenderedX(104), y: baseToRenderedY(8) }, // top-center
+  { x: baseToRenderedX(200), y: baseToRenderedY(8) }, // top-right
 ];
 
 // Scaled base target position for AI.
@@ -56,9 +60,9 @@ const PLAYER_SPAWN_P1 = {
   y: HUD_HEIGHT + 11 * RENDERED_CELL + RENDERED_CELL / 2,
 };
 
-// Player 2 spawn: above-right of base (row 11, col 7 center).
+// Player 2 spawn: above-right of base (row 11, col 8 center).
 const PLAYER_SPAWN_P2 = {
-  x: 7 * RENDERED_CELL + RENDERED_CELL / 2,
+  x: 8 * RENDERED_CELL + RENDERED_CELL / 2,
   y: HUD_HEIGHT + 11 * RENDERED_CELL + RENDERED_CELL / 2,
 };
 
@@ -75,28 +79,183 @@ interface GameSceneData {
   editorTest?: boolean;
 }
 
+interface DebugStateWindow {
+  render_game_to_text?: () => string;
+}
+
 // ---------------------------------------------------------------------------
 // Texture generation for entities (no pre-loaded images needed)
 // ---------------------------------------------------------------------------
 
 const generatedTextures = new Set<string>();
 
-function ensureTankTexture(scene: Phaser.Scene, key: string, color: number): void {
-  if (scene.textures.exists(key)) return;
-  if (generatedTextures.has(key)) return;
+interface TankTexturePalette {
+  body: number;
+  hull: number;
+  treads: number;
+  turret: number;
+  barrel: number;
+}
 
-  const size = CELL_SIZE * 2; // 32px
+const PLAYER_TANK_PALETTE: TankTexturePalette = {
+  body: 0xffcc00,
+  hull: 0xcc9900,
+  treads: 0x222222,
+  turret: 0xffdd44,
+  barrel: 0xbbaa00,
+};
+
+const PLAYER_2_TANK_PALETTE: TankTexturePalette = {
+  body: 0x66ccff,
+  hull: 0x4499cc,
+  treads: 0x222222,
+  turret: 0x88ddff,
+  barrel: 0x4499cc,
+};
+
+const ENEMY_TANK_PALETTE: TankTexturePalette = {
+  body: 0xcc4444,
+  hull: 0x993333,
+  treads: 0x222222,
+  turret: 0xdd6666,
+  barrel: 0xbb4444,
+};
+
+function selectTankPalette(key: string, color: number): TankTexturePalette {
+  if (key === "player-tank") return PLAYER_TANK_PALETTE;
+  if (key === "player-tank-p2") return PLAYER_2_TANK_PALETTE;
+  if (key === "enemy-tank") return ENEMY_TANK_PALETTE;
+
+  return {
+    body: color,
+    hull: color,
+    treads: 0x222222,
+    turret: color,
+    barrel: color,
+  };
+}
+
+function drawTankTexture(
+  scene: Phaser.Scene,
+  key: string,
+  palette: TankTexturePalette,
+  variant?: "fast" | "power" | "armor",
+  forceRegenerate = false,
+): void {
+  if (!forceRegenerate && scene.textures.exists(key)) return;
+  if (!forceRegenerate && generatedTextures.has(key)) return;
+
+  if (forceRegenerate && scene.textures.exists(key)) {
+    scene.textures.remove(key);
+  }
+
+  const size = CELL_SIZE * 4;
   const g = scene.add.graphics();
-  g.fillStyle(color, 1);
-  g.fillRoundedRect(2, 4, size - 4, size - 8, 4);
-  g.fillRect(size / 2 - 2, 0, 4, 8); // turret barrel
-  g.fillRect(0, 6, 4, size - 12);    // left tread
-  g.fillRect(size - 4, 6, 4, size - 12); // right tread
-  g.lineStyle(1, 0x000000, 0.3);
-  g.strokeRoundedRect(2, 4, size - 4, size - 8, 4);
+
+  g.fillStyle(0x111111, 1);
+  g.fillRect(8, 10, size - 16, size - 14);
+
+  g.fillStyle(palette.treads, 1);
+  g.fillRect(6, 8, 12, 50);
+  g.fillRect(46, 8, 12, 50);
+  g.lineStyle(2, 0x080808, 1);
+  g.strokeRect(6, 8, 12, 50);
+  g.strokeRect(46, 8, 12, 50);
+
+  for (let y = 10; y <= 50; y += 8) {
+    const linkColor = y % 16 === 10 ? 0x343434 : 0x151515;
+    g.fillStyle(linkColor, 1);
+    g.fillRect(8, y, 8, 5);
+    g.fillRect(48, y, 8, 5);
+  }
+
+  g.fillStyle(palette.hull, 1);
+  g.fillRoundedRect(16, 14, 32, 40, 5);
+  g.lineStyle(2, 0x111111, 0.95);
+  g.strokeRoundedRect(16, 14, 32, 40, 5);
+
+  g.fillStyle(palette.body, 0.42);
+  g.fillRect(20, 18, 24, 5);
+  g.fillRect(20, 47, 24, 3);
+
+  g.fillStyle(palette.barrel, 1);
+  g.fillRect(28, 2, 8, 23);
+  g.fillRect(26, 0, 12, 5);
+  g.lineStyle(1, 0x111111, 0.9);
+  g.strokeRect(28, 2, 8, 23);
+  g.strokeRect(26, 0, 12, 5);
+  g.lineStyle(1, 0x4b3f00, 0.65);
+  g.lineBetween(32, 2, 32, 23);
+
+  g.fillStyle(palette.turret, 1);
+  g.fillRoundedRect(22, 24, 20, 20, 4);
+  g.lineStyle(2, 0x111111, 0.95);
+  g.strokeRoundedRect(22, 24, 20, 20, 4);
+  g.fillStyle(0xffffff, 0.42);
+  g.fillRect(27, 28, 5, 3);
+  g.fillStyle(0x111111, 0.22);
+  g.fillRect(35, 38, 4, 3);
+
+  if (variant === "fast") {
+    g.fillStyle(0xff8800, 0.5);
+    g.fillRect(18, 30, 3, 12);
+    g.fillRect(43, 30, 3, 12);
+  } else if (variant === "power") {
+    g.fillStyle(0xff4400, 0.6);
+    g.fillRoundedRect(18, 26, 28, 3, 1);
+    g.fillRoundedRect(18, 35, 28, 3, 1);
+  } else if (variant === "armor") {
+    g.lineStyle(3, 0x808080, 0.8);
+    g.strokeRoundedRect(14, 12, 36, 44, 6);
+    g.lineStyle(2, 0x606060, 0.5);
+    g.strokeRoundedRect(12, 10, 40, 48, 7);
+  }
+
   g.generateTexture(key, size, size);
   g.destroy();
   generatedTextures.add(key);
+}
+
+function ensureTankTexture(
+  scene: Phaser.Scene,
+  key: string,
+  color: number,
+  forceRegenerate = false,
+): void {
+  if (forceRegenerate) {
+    generatedTextures.delete(key);
+    drawTankTexture(scene, key, selectTankPalette(key, color), undefined, true);
+  } else {
+    drawTankTexture(scene, key, selectTankPalette(key, color));
+  }
+}
+
+function ensureEnemyTankTextures(scene: Phaser.Scene): void {
+  drawTankTexture(scene, "enemy-tank-basic", ENEMY_TANK_PALETTE);
+  const fastPalette: TankTexturePalette = {
+    body: 0xcc8844,
+    hull: 0x995533,
+    treads: 0x222222,
+    turret: 0xdd9955,
+    barrel: 0xaa7733,
+  };
+  drawTankTexture(scene, "enemy-tank-fast", fastPalette, "fast");
+  const powerPalette: TankTexturePalette = {
+    body: 0xcc4444,
+    hull: 0x992222,
+    treads: 0x222222,
+    turret: 0xdd5555,
+    barrel: 0xbb3333,
+  };
+  drawTankTexture(scene, "enemy-tank-power", powerPalette, "power");
+  const armorPalette: TankTexturePalette = {
+    body: 0x668844,
+    hull: 0x446633,
+    treads: 0x222222,
+    turret: 0x779955,
+    barrel: 0x557733,
+  };
+  drawTankTexture(scene, "enemy-tank-armor", armorPalette, "armor");
 }
 
 function ensureBulletTexture(scene: Phaser.Scene): void {
@@ -104,10 +263,17 @@ function ensureBulletTexture(scene: Phaser.Scene): void {
   if (scene.textures.exists(key)) return;
   if (generatedTextures.has(key)) return;
 
-  const size = 8;
+  const size = 14;
+  const center = size / 2;
   const g = scene.add.graphics();
-  g.fillStyle(0xffffff, 1);
-  g.fillCircle(size / 2, size / 2, size / 2);
+  g.fillStyle(0xffc94a, 0.28);
+  g.fillCircle(center, center, 7);
+  g.lineStyle(2, 0x111827, 0.82);
+  g.strokeCircle(center, center, 5);
+  g.fillStyle(0xfff6c7, 1);
+  g.fillCircle(center, center, 4);
+  g.fillStyle(0xffffff, 0.95);
+  g.fillCircle(center - 2, center - 2, 1.4);
   g.generateTexture(key, size, size);
   g.destroy();
   generatedTextures.add(key);
@@ -192,7 +358,8 @@ export class GameScene extends Phaser.Scene {
 
     // Load level data
     if (this.editorTest) {
-      const editorLevel = (window as unknown as Record<string, LevelData | undefined>).__editorTestLevel;
+      const editorLevel = (window as unknown as Record<string, LevelData | undefined>)
+        .__editorTestLevel;
       if (editorLevel) {
         this.levelData = editorLevel;
       } else {
@@ -232,7 +399,9 @@ export class GameScene extends Phaser.Scene {
     // Generate textures
     ensureTankTexture(this, "player-tank", 0xffcc00);
     ensureTankTexture(this, "player-tank-p2", 0x66ccff);
+    ensureEnemyTankTextures(this);
     ensureBulletTexture(this);
+    this.createBackgroundAtmosphere();
 
     // Render terrain
     this.terrainRenderer = new TerrainRenderer(this);
@@ -241,6 +410,14 @@ export class GameScene extends Phaser.Scene {
     // BulletSystem and CollisionSystem
     this.bulletSystem = new BulletSystem({ scene: this });
     this.collisionSystem = new CollisionSystem(this, terrainGroups);
+
+    this.collisionSystem.setOnBulletDestroyed((bulletSprite) => {
+      const bulletEntity = bulletSprite.getData("bulletEntity") as Bullet | undefined;
+      if (bulletEntity) {
+        this.bulletSystem.destroyBullet(bulletEntity);
+      }
+      this.collisionSystem.removeBulletBySprite(bulletSprite);
+    });
 
     // PowerUpSystem
     const powerUpCallbacks: PowerUpSystemCallbacks = {
@@ -254,12 +431,27 @@ export class GameScene extends Phaser.Scene {
     this.collisionSystem.setBase(this.base);
 
     // Create player 1 tank
-    this.playerTank = new PlayerTank(this, PLAYER_SPAWN_P1.x, PLAYER_SPAWN_P1.y, "player-tank", this.initialLives, 1);
+    this.playerTank = new PlayerTank(
+      this,
+      PLAYER_SPAWN_P1.x,
+      PLAYER_SPAWN_P1.y,
+      "player-tank",
+      this.initialLives,
+      1,
+    );
     this.collisionSystem.addTank(this.playerTank);
+    this.installDebugStateRenderer();
 
     // Create player 2 tank (if two-player mode)
     if (this.twoPlayer) {
-      this.player2Tank = new PlayerTank(this, PLAYER_SPAWN_P2.x, PLAYER_SPAWN_P2.y, "player-tank-p2", this.initialLives, 2);
+      this.player2Tank = new PlayerTank(
+        this,
+        PLAYER_SPAWN_P2.x,
+        PLAYER_SPAWN_P2.y,
+        "player-tank-p2",
+        this.initialLives,
+        2,
+      );
       this.collisionSystem.addTank(this.player2Tank);
     }
 
@@ -295,7 +487,7 @@ export class GameScene extends Phaser.Scene {
       const touchState = this.touchInput.update();
       const p1State = inputStates.get(1);
       if (p1State) {
-        if (touchState.direction && !p1State.direction) {
+        if (touchState.direction !== null && p1State.direction === null) {
           p1State.direction = touchState.direction;
         }
         if (touchState.fire) {
@@ -309,7 +501,11 @@ export class GameScene extends Phaser.Scene {
       if (input.pauseJustPressed) {
         this.isPaused = true;
         this.gameStateSystem.pause();
-        this.scene.launch("SettingsScene", { from: "GameScene", level: this.levelId, score: this.scoreSystem.score });
+        this.scene.launch("SettingsScene", {
+          from: "GameScene",
+          level: this.levelId,
+          score: this.scoreSystem.score,
+        });
         return;
       }
     }
@@ -376,7 +572,7 @@ export class GameScene extends Phaser.Scene {
   /** Process input for a specific player tank. */
   private processPlayerInput(input: InputState, tank: PlayerTank, playerId: number): void {
     // Move player tank based on input
-    if (input.direction) {
+    if (input.direction !== null) {
       const speed = tank.getFireLevelStats().bulletSpeed >= 4 ? 2.0 : 1.5;
       tank.move(input.direction, speed);
 
@@ -414,14 +610,43 @@ export class GameScene extends Phaser.Scene {
 
   /** Fire a bullet for the given player tank. */
   private firePlayerBullet(tank: PlayerTank): void {
-    const fireResult = tank.fire();
-    if (fireResult) {
-      this.createBullet(fireResult.x, fireResult.y, fireResult.direction, fireResult.speed, "player", fireResult.fireLevel, tank.playerId);
-      this.soundSystem.resume(); // Ensure audio context is active
+    const fired = this.bulletSystem.fire(tank, "player");
+    if (fired) {
+      this.collisionSystem.addBullet(fired);
+      fired.sprite.setData("fireLevel", fired.fireLevel);
+      fired.sprite.setData("ownerType", "player");
+      fired.sprite.setData("ownerPlayerId", tank.playerId);
+      fired.sprite.setData("bulletEntity", fired);
+      this.soundSystem.resume();
     }
   }
 
+  private createBullet(
+    x: number,
+    y: number,
+    direction: Direction,
+    speed: number,
+    ownerType: "player" | "enemy",
+    fireLevel: number,
+    ownerPlayerId?: number,
+  ): void {
+    const bullet = new Bullet(this, x, y, direction, speed, ownerType, fireLevel);
+    this.collisionSystem.addBullet(bullet);
+    bullet.sprite.setData("fireLevel", fireLevel);
+    bullet.sprite.setData("ownerType", ownerType);
+    bullet.sprite.setData("bulletEntity", bullet);
+    if (ownerPlayerId !== undefined) {
+      bullet.sprite.setData("ownerPlayerId", ownerPlayerId);
+    }
+    this.bulletSystem.addManagedBullet(bullet, ownerType);
+  }
+
   shutdown(): void {
+    const debugWindow = window as unknown as DebugStateWindow;
+    if (debugWindow.render_game_to_text) {
+      debugWindow.render_game_to_text = undefined;
+    }
+
     // Clean up EventBus listeners
     for (const { event, handler } of this.eventHandlers) {
       off(event, handler);
@@ -492,10 +717,24 @@ export class GameScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private applyColorblindMode(): void {
-    // Adjust entity colors for better distinction
-    ensureTankTexture(this, "player-tank", 0xffff00);
-    ensureTankTexture(this, "player-tank-p2", 0x00ffff);
-    ensureTankTexture(this, "enemy-tank", 0xff0000);
+    ensureTankTexture(this, "player-tank", 0xffff00, true);
+    ensureTankTexture(this, "player-tank-p2", 0x00ffff, true);
+    for (const [key, color] of [
+      ["enemy-tank-basic", 0xff4444],
+      ["enemy-tank-fast", 0xff8800],
+      ["enemy-tank-power", 0xff2222],
+      ["enemy-tank-armor", 0x00ff00],
+    ] as [string, number][]) {
+      const cbPalette: TankTexturePalette = {
+        body: color,
+        hull: color,
+        treads: 0x000000,
+        turret: color,
+        barrel: color,
+      };
+      generatedTextures.delete(key);
+      drawTankTexture(this, key, cbPalette, undefined, true);
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -504,11 +743,21 @@ export class GameScene extends Phaser.Scene {
 
   private wireEventBus(): void {
     this.registerEvent(GameEvent.ENEMY_SPAWNED, (payload) => {
-      this.spawnEnemy(payload as { type: EnemyType; x: number; y: number; isFlashing: boolean; spawnOrder: number });
+      this.spawnEnemy(
+        payload as {
+          type: EnemyType;
+          x: number;
+          y: number;
+          isFlashing: boolean;
+          spawnOrder: number;
+        },
+      );
     });
 
     this.registerEvent(GameEvent.ENEMY_DESTROYED, (payload) => {
-      this.onEnemyDestroyed(payload as { type: EnemyType; isFlashing: boolean; x: number; y: number });
+      this.onEnemyDestroyed(
+        payload as { type: EnemyType; isFlashing: boolean; x: number; y: number },
+      );
     });
 
     this.registerEvent(GameEvent.BONUS_COLLECTED, () => {
@@ -529,8 +778,21 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.registerEvent(GameEvent.ENEMY_FIRED, (payload) => {
-      const bulletData = payload as { x: number; y: number; direction: Direction; speed: number; fireLevel: number };
-      this.createBullet(bulletData.x, bulletData.y, bulletData.direction, bulletData.speed, "enemy", bulletData.fireLevel);
+      const bulletData = payload as {
+        x: number;
+        y: number;
+        direction: Direction;
+        speed: number;
+        fireLevel: number;
+      };
+      this.createBullet(
+        bulletData.x,
+        bulletData.y,
+        bulletData.direction,
+        bulletData.speed,
+        "enemy",
+        bulletData.fireLevel,
+      );
     });
 
     this.registerEvent(GameEvent.COLLISION_BULLET_WALL, () => {
@@ -555,7 +817,12 @@ export class GameScene extends Phaser.Scene {
   // Event handlers
   // ---------------------------------------------------------------------------
 
-  private onEnemyDestroyed(payload: { type: EnemyType; isFlashing: boolean; x: number; y: number }): void {
+  private onEnemyDestroyed(payload: {
+    type: EnemyType;
+    isFlashing: boolean;
+    x: number;
+    y: number;
+  }): void {
     this.scoreSystem.onEnemyKilled(payload.type);
     this.waveSystem.onEnemyDestroyed();
 
@@ -589,9 +856,12 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private onPlayerDied(_playerId: number): void {
+  private onPlayerDied(playerId: number): void {
+    const deadTank = playerId === 2 ? this.player2Tank : this.playerTank;
+
     // Shared lives: any player dying costs one shared life
-    const livesRemaining = this.playerTank.loseLife();
+    if (!deadTank) return;
+    const livesRemaining = deadTank.loseLife();
     const isGameOver = this.scoreSystem.loseLife();
 
     if (isGameOver || livesRemaining <= 0) {
@@ -601,12 +871,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Respawn the dead player after a delay
-    const deadTank = this.playerTank.isDestroyed ? this.playerTank : (this.player2Tank?.isDestroyed ? this.player2Tank : null);
-    const spawnPos = deadTank?.playerId === 2 ? PLAYER_SPAWN_P2 : PLAYER_SPAWN_P1;
+    const spawnPos = deadTank.playerId === 2 ? PLAYER_SPAWN_P2 : PLAYER_SPAWN_P1;
 
     this.time.delayedCall(1500, () => {
       if (this.isGameOver || this.isPaused) return;
-      if (deadTank && deadTank.isDestroyed) {
+      if (deadTank?.isDestroyed) {
         deadTank.respawn(spawnPos.x, spawnPos.y);
       }
     });
@@ -622,34 +891,32 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ---------------------------------------------------------------------------
-  // Bullet creation (direct, avoids double-firing)
-  // ---------------------------------------------------------------------------
-
-  private createBullet(
-    x: number,
-    y: number,
-    direction: Direction,
-    speed: number,
-    ownerType: "player" | "enemy",
-    fireLevel: number,
-    ownerPlayerId?: number,
-  ): void {
-    const bullet = new Bullet(this, x, y, direction, speed, ownerType, fireLevel);
-    this.collisionSystem.addBullet(bullet);
-    bullet.sprite.setData("fireLevel", fireLevel);
-    bullet.sprite.setData("ownerType", ownerType);
-    if (ownerPlayerId !== undefined) {
-      bullet.sprite.setData("ownerPlayerId", ownerPlayerId);
-    }
-  }
-
-  // ---------------------------------------------------------------------------
   // Enemy spawning (from WaveSystem)
   // ---------------------------------------------------------------------------
 
-  private spawnEnemy(payload: { type: EnemyType; x: number; y: number; isFlashing: boolean; spawnOrder: number }): void {
-    const spawnPoint = RENDERED_SPAWN_POINTS[this.waveSystem.spawnedCount % RENDERED_SPAWN_POINTS.length];
-    const enemy = new EnemyTank(this, spawnPoint.x, spawnPoint.y, payload.type, "enemy-tank", payload.isFlashing);
+  private spawnEnemy(payload: {
+    type: EnemyType;
+    x: number;
+    y: number;
+    isFlashing: boolean;
+    spawnOrder: number;
+  }): void {
+    const spawnPoint =
+      RENDERED_SPAWN_POINTS[this.waveSystem.spawnedCount % RENDERED_SPAWN_POINTS.length];
+    const ENEMY_TEXTURE_KEYS: Record<EnemyType, string> = {
+      basic: "enemy-tank-basic",
+      fast: "enemy-tank-fast",
+      power: "enemy-tank-power",
+      armor: "enemy-tank-armor",
+    };
+    const enemy = new EnemyTank(
+      this,
+      spawnPoint.x,
+      spawnPoint.y,
+      payload.type,
+      ENEMY_TEXTURE_KEYS[payload.type],
+      payload.isFlashing,
+    );
     const enemyId = `enemy-${payload.spawnOrder}`;
     this.enemies.set(enemyId, enemy);
     this.collisionSystem.addTank(enemy);
@@ -705,12 +972,14 @@ export class GameScene extends Phaser.Scene {
     );
 
     // Use whichever player is alive for AI targeting
-    const activePlayer = !this.playerTank.isDestroyed ? this.playerTank : (this.player2Tank && !this.player2Tank.isDestroyed ? this.player2Tank : null);
+    const activePlayer = !this.playerTank.isDestroyed
+      ? this.playerTank
+      : this.player2Tank && !this.player2Tank.isDestroyed
+        ? this.player2Tank
+        : null;
 
     return {
-      playerPosition: activePlayer
-        ? { x: activePlayer.sprite.x, y: activePlayer.sprite.y }
-        : null,
+      playerPosition: activePlayer ? { x: activePlayer.sprite.x, y: activePlayer.sprite.y } : null,
       basePosition: RENDERED_BASE_TARGET,
       grid,
     };
@@ -720,54 +989,152 @@ export class GameScene extends Phaser.Scene {
     return Math.max(500, 3000 - (difficulty - 1) * 80);
   }
 
+  private createBackgroundAtmosphere(): void {
+    const bg = this.add.graphics().setDepth(0);
+
+    bg.fillStyle(0x0c0c18, 1);
+    bg.fillRect(0, HUD_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT - HUD_HEIGHT);
+
+    const dust: Phaser.GameObjects.Arc[] = [];
+    const reduceMotion = useSettingsStore.getState().reduceMotion;
+    for (let i = 0; i < 30; i++) {
+      const x = Phaser.Math.Between(0, CANVAS_WIDTH);
+      const y = Phaser.Math.Between(HUD_HEIGHT, CANVAS_HEIGHT);
+      const size = Phaser.Math.FloatBetween(0.8, 2.4);
+      const dot = this.add.circle(x, y, size, 0x808090, Phaser.Math.FloatBetween(0.05, 0.18));
+      dot.setDepth(1);
+      if (!reduceMotion) {
+        dot.setData("speed", Phaser.Math.FloatBetween(0.08, 0.3));
+        dot.setData("drift", Phaser.Math.FloatBetween(0, Math.PI * 2));
+      }
+      dust.push(dot);
+    }
+
+    const vignette = this.add.graphics().setDepth(20);
+    vignette.lineStyle(1, hexToNumber(NEON.blue), 0.08);
+    for (let x = 0; x <= GAME_HEIGHT; x += RENDERED_CELL) {
+      vignette.lineBetween(x, HUD_HEIGHT, x, CANVAS_HEIGHT);
+    }
+    for (let y = HUD_HEIGHT; y <= CANVAS_HEIGHT; y += RENDERED_CELL) {
+      vignette.lineBetween(0, y, GAME_HEIGHT, y);
+    }
+    vignette.lineStyle(2, hexToNumber(NEON.blue), 0.28);
+    vignette.strokeRect(1, HUD_HEIGHT + 1, GAME_HEIGHT - 2, GAME_HEIGHT - 2);
+    vignette.fillStyle(0x000000, 0.25);
+    vignette.fillRect(0, HUD_HEIGHT, 16, CANVAS_HEIGHT - HUD_HEIGHT);
+    vignette.fillRect(CANVAS_WIDTH - 16, HUD_HEIGHT, 16, CANVAS_HEIGHT - HUD_HEIGHT);
+    vignette.fillRect(16, HUD_HEIGHT, CANVAS_WIDTH - 32, 12);
+    vignette.fillRect(16, CANVAS_HEIGHT - 12, CANVAS_WIDTH - 32, 12);
+
+    if (!reduceMotion) {
+      this.events.on(Phaser.Scenes.Events.UPDATE, (_time: number, delta: number) => {
+        for (const d of dust) {
+          const drift = d.getData("drift") as number;
+          const speed = d.getData("speed") as number;
+          d.x += Math.sin(this.time.now * 0.0008 + drift) * speed * (delta / 16);
+          d.y -= speed * 0.3 * (delta / 16);
+          if (d.y < HUD_HEIGHT - 10) {
+            d.y = CANVAS_HEIGHT;
+          }
+        }
+      });
+    }
+  }
+
   private createHud(): void {
     addHudGlass(this);
 
     // Lives
     const livesDisplay = "♥ ".repeat(Math.min(this.scoreSystem.getLives(), 5)).trim();
-    this.livesText = this.add.text(26, 14, livesDisplay || "—", {
+    this.livesText = this.add.text(36, 14, livesDisplay || "—", {
       fontFamily: FONT.body,
       fontSize: "22px",
       color: NEON.red,
     });
 
     // Score
-    this.scoreText = this.add.text(CANVAS_WIDTH / 2 - 60, 15, `${t("hud.score")} ${formatScore(this.scoreSystem.score)}`, {
-      fontFamily: FONT.body,
-      fontSize: "18px",
-      color: NEON.gold,
-    }).setOrigin(0, 0);
+    this.scoreText = this.add
+      .text(
+        CANVAS_WIDTH / 2 - 106,
+        15,
+        `${t("hud.score")} ${formatScore(this.scoreSystem.score)}`,
+        {
+          fontFamily: FONT.body,
+          fontSize: "18px",
+          color: NEON.gold,
+        },
+      )
+      .setOrigin(0, 0);
 
     // Stage
-    this.stageText = this.add.text(CANVAS_WIDTH / 2 + 20, 15, `${t("hud.stage")} ${this.levelId}`, {
-      fontFamily: FONT.body,
-      fontSize: "18px",
-      color: NEON.blue,
-    }).setOrigin(0, 0);
+    this.stageText = this.add
+      .text(CANVAS_WIDTH / 2 + 34, 15, `${t("hud.stage")} ${this.levelId}`, {
+        fontFamily: FONT.body,
+        fontSize: "18px",
+        color: NEON.blue,
+      })
+      .setOrigin(0, 0);
 
     // Enemy count
     const enemyTotal = this.waveSystem.totalEnemies;
-    this.enemyCountText = this.add.text(CANVAS_WIDTH - 126, 15, `${t("hud.enemies")} ${String(enemyTotal).padStart(2, "0")}`, {
-      fontFamily: FONT.body,
-      fontSize: "18px",
-      color: NEON.blue,
-    }).setOrigin(0.5, 0);
+    this.enemyCountText = this.add
+      .text(CANVAS_WIDTH - 102, 15, `${t("hud.enemies")} ${String(enemyTotal).padStart(2, "0")}`, {
+        fontFamily: FONT.body,
+        fontSize: "18px",
+        color: NEON.blue,
+      })
+      .setOrigin(0.5, 0);
 
     // P1 kills
-    this.p1KillsText = this.add.text(CANVAS_WIDTH - 50, 40, "P1: 0", {
-      fontFamily: FONT.body,
-      fontSize: "14px",
-      color: NEON.gold,
-    }).setOrigin(1, 0);
+    this.p1KillsText = this.add
+      .text(CANVAS_WIDTH - 24, 40, "P1: 0", {
+        fontFamily: FONT.body,
+        fontSize: "14px",
+        color: NEON.gold,
+      })
+      .setOrigin(1, 0);
 
     // P2 kills (only in two-player mode)
     if (this.twoPlayer) {
-      this.p2KillsText = this.add.text(CANVAS_WIDTH - 50, 60, "P2: 0", {
-        fontFamily: FONT.body,
-        fontSize: "14px",
-        color: NEON.blue,
-      }).setOrigin(1, 0);
+      this.p2KillsText = this.add
+        .text(CANVAS_WIDTH - 50, 60, "P2: 0", {
+          fontFamily: FONT.body,
+          fontSize: "14px",
+          color: NEON.blue,
+        })
+        .setOrigin(1, 0);
     }
+  }
+
+  private installDebugStateRenderer(): void {
+    const debugWindow = window as unknown as DebugStateWindow;
+    debugWindow.render_game_to_text = () =>
+      JSON.stringify({
+        mode: "game",
+        paused: this.isPaused,
+        gameOver: this.isGameOver,
+        player: {
+          x: Math.round(this.playerTank.sprite.x),
+          y: Math.round(this.playerTank.sprite.y),
+          angle: this.playerTank.sprite.angle,
+          body: {
+            x: Math.round(this.playerTank.sprite.body?.x ?? this.playerTank.sprite.x),
+            y: Math.round(this.playerTank.sprite.body?.y ?? this.playerTank.sprite.y),
+            width: this.playerTank.sprite.body?.width ?? null,
+            height: this.playerTank.sprite.body?.height ?? null,
+          },
+        },
+        base: {
+          x: Math.round(this.base.sprite.x),
+          y: Math.round(this.base.sprite.y),
+          body: {
+            x: Math.round(this.base.sprite.body?.x ?? this.base.sprite.x),
+            y: Math.round(this.base.sprite.body?.y ?? this.base.sprite.y),
+            width: this.base.sprite.body?.width ?? null,
+            height: this.base.sprite.body?.height ?? null,
+          },
+        },
+      });
   }
 
   private updateHud(): void {
@@ -777,7 +1144,9 @@ export class GameScene extends Phaser.Scene {
     this.stageText.setText(`${t("hud.stage")} ${this.levelId}`);
 
     const spawnInfo = this.waveSystem.getSpawnCount();
-    this.enemyCountText.setText(`${t("hud.enemies")} ${String(spawnInfo.remaining).padStart(2, "0")}`);
+    this.enemyCountText.setText(
+      `${t("hud.enemies")} ${String(spawnInfo.remaining).padStart(2, "0")}`,
+    );
 
     // Per-player kill counts
     this.p1KillsText.setText(`P1: ${this.playerTank.kills}`);

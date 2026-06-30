@@ -3,16 +3,16 @@
  * Moves in a straight line at constant speed until it hits something or goes offscreen.
  */
 
-import { Direction, toVector } from "@/core/Direction";
 import { GAME_HEIGHT, GAME_WIDTH, HUD_HEIGHT } from "@/core/Constants";
-import { emit, GameEvent } from "@/systems/EventBus";
-import {
-  BRICK_DAMAGE_PER_HIT,
-  STEEL_DAMAGE_PER_HIT_MAX_FIRE,
-} from "@/core/Physics";
-import Phaser from "phaser";
+import { type Direction, toVector } from "@/core/Direction";
+import { BRICK_DAMAGE_PER_HIT, STEEL_DAMAGE_PER_HIT_MAX_FIRE } from "@/core/Physics";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 
 export type BulletOwner = "player" | "enemy";
+
+/** Number of trail segments behind each bullet. */
+const TRAIL_SEGMENTS = 4;
 
 export class Bullet {
   private _scene: Phaser.Scene;
@@ -23,6 +23,12 @@ export class Bullet {
   private _fireLevel: number;
   private _active: boolean;
   private _damage: number;
+  /** Glow circle around the bullet for visual emphasis. */
+  private _glow!: Phaser.GameObjects.Arc;
+  /** Trail segments that fade behind the bullet. */
+  private _trail: Phaser.GameObjects.Arc[] = [];
+  /** Last-known positions for trail interpolation. */
+  private _trailPositions: { x: number; y: number }[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -31,7 +37,7 @@ export class Bullet {
     direction: Direction,
     speed: number,
     ownerType: BulletOwner = "player",
-    fireLevel: number = 0,
+    fireLevel = 0,
   ) {
     this._scene = scene;
     this._direction = direction;
@@ -43,9 +49,32 @@ export class Bullet {
 
     // Create a small sprite for the bullet
     this._sprite = scene.physics.add.sprite(x, y, "bullet");
-    this._sprite.setScale(0.5);
     this._sprite.setDepth(4);
     this._sprite.setCollideWorldBounds(false);
+
+    // Glow circle around bullet
+    this._glow = scene.add.circle(x, y, 6, this._ownerType === "player" ? 0xffaa22 : 0xff3344, 0.3);
+    this._glow.setDepth(3);
+
+    // Trail circles
+    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+      const trail = scene.add.circle(
+        x,
+        y,
+        4 - i * 0.6,
+        this._ownerType === "player" ? 0xffcc66 : 0xff6677,
+        0.15,
+      );
+      trail.setDepth(3);
+      trail.setAlpha(0);
+      this._trail.push(trail);
+      this._trailPositions.push({ x, y });
+    }
+
+    // Initialize trail history with current position
+    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+      this._trailPositions[i] = { x, y };
+    }
 
     // Set initial velocity
     const vec = toVector(direction);
@@ -108,6 +137,14 @@ export class Bullet {
     const body = this._sprite.body as Phaser.Physics.Arcade.Body | null;
     if (body) body.enable = true;
 
+    this._glow.setPosition(x, y);
+    this._glow.setAlpha(0.3);
+    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+      this._trailPositions[i] = { x, y };
+      this._trail[i].setPosition(x, y);
+      this._trail[i].setAlpha(0);
+    }
+
     const vec = toVector(direction);
     this._sprite.setVelocity(vec.x * speed * 60, vec.y * speed * 60);
   }
@@ -115,6 +152,27 @@ export class Bullet {
   /** Update bullet position. Returns true if offscreen and should be destroyed. */
   update(_deltaTime: number): boolean {
     if (!this._active) return true;
+
+    // Shift trail positions: oldest goes off, newest fills the front
+    for (let i = TRAIL_SEGMENTS - 1; i > 0; i--) {
+      this._trailPositions[i] = {
+        ...this._trailPositions[i - 1],
+      };
+    }
+    this._trailPositions[0] = { x: this._sprite.x, y: this._sprite.y };
+
+    // Update trail circle positions and fade
+    for (let i = 0; i < TRAIL_SEGMENTS; i++) {
+      const trail = this._trail[i];
+      const pos = this._trailPositions[i];
+      trail.setPosition(pos.x, pos.y);
+      trail.setAlpha(0.25 * (1 - i / TRAIL_SEGMENTS));
+      trail.setRadius(3.5 - i * 0.7);
+    }
+
+    // Glow pulse follows the bullet
+    this._glow.setPosition(this._sprite.x, this._sprite.y);
+    this._glow.setAlpha(0.2 + Math.sin(this._scene.time.now * 0.012) * 0.1);
 
     if (this.isOffscreen()) {
       this.destroy();
@@ -134,10 +192,7 @@ export class Bullet {
     const x = this._sprite.x;
     const y = this._sprite.y;
     return (
-      x < -20 ||
-      x > GAME_WIDTH + 20 ||
-      y < HUD_HEIGHT - 20 ||
-      y > GAME_HEIGHT + HUD_HEIGHT + 20
+      x < -20 || x > GAME_WIDTH + 20 || y < HUD_HEIGHT - 20 || y > GAME_HEIGHT + HUD_HEIGHT + 20
     );
   }
 
@@ -146,6 +201,8 @@ export class Bullet {
     this._active = false;
     this._sprite.setActive(false);
     this._sprite.setVisible(false);
+    this._glow.setAlpha(0);
+    this._trail.forEach((t) => t.setAlpha(0));
     const body = this._sprite.body as Phaser.Physics.Arcade.Body | null;
     if (body) body.enable = false;
   }
@@ -155,6 +212,8 @@ export class Bullet {
     this._active = false;
     this._sprite.setActive(false);
     this._sprite.setVisible(false);
+    this._glow.setAlpha(0);
+    this._trail.forEach((t) => t.setAlpha(0));
     const body = this._sprite.body as Phaser.Physics.Arcade.Body | null;
     if (body) body.enable = false;
     this._sprite.setPosition(0, 0);

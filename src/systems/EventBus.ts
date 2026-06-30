@@ -64,25 +64,16 @@ export function emit(event: GameEvent, ...args: unknown[]): void {
 }
 
 /** Register a persistent listener for a game event. */
-export function on(
-  event: GameEvent,
-  handler: (...args: unknown[]) => void,
-): void {
+export function on(event: GameEvent, handler: (...args: unknown[]) => void): void {
   eventBus.on(event, handler);
 }
 
 /** Register a one-time listener for a game event. */
-export function once(
-  event: GameEvent,
-  handler: (...args: unknown[]) => void,
-): void {
+export function once(event: GameEvent, handler: (...args: unknown[]) => void): void {
   eventBus.once(event, handler);
 }
 
 /** Remove a listener (or all listeners) for a game event. */
-export function off(
-  event: GameEvent,
-  handler?: (...args: unknown[]) => void,
-): void {
+export function off(event: GameEvent, handler?: (...args: unknown[]) => void): void {
   eventBus.off(event, handler);
 }

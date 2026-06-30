@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Direction } from "@/core/Direction";
 import { GamepadInput } from "@/infra/input/GamepadInput";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock navigator.getGamepads for jsdom
 const mockGetGamepads = vi.fn();
@@ -53,14 +53,24 @@ describe("GamepadInput", () => {
       const state = input.update();
       expect(state.direction).toBeNull();
     });
+
+    it("detects D-pad up", () => {
+      const buttons = Array.from({ length: 16 }, (_, index) => ({
+        pressed: index === 12,
+        touched: false,
+        value: index === 12 ? 1 : 0,
+      })) as unknown as ReadonlyArray<GamepadButton>;
+      mockGetGamepads.mockReturnValue([createMockGamepad({ buttons })]);
+
+      const state = input.update();
+      expect(state.direction).toBe(Direction.UP);
+    });
   });
 
   describe("Analog stick movement", () => {
     it("detects left stick up", () => {
       const axes = [0, -0.8, 0, 0] as unknown as ReadonlyArray<number>;
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad({ axes }),
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad({ axes })]);
 
       const state = input.update();
       expect(state.direction).toBe(Direction.UP);
@@ -68,9 +78,7 @@ describe("GamepadInput", () => {
 
     it("detects left stick down", () => {
       const axes = [0, 0.8, 0, 0] as unknown as ReadonlyArray<number>;
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad({ axes }),
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad({ axes })]);
 
       const state = input.update();
       expect(state.direction).toBe(Direction.DOWN);
@@ -78,9 +86,7 @@ describe("GamepadInput", () => {
 
     it("detects left stick left", () => {
       const axes = [-0.8, 0, 0, 0] as unknown as ReadonlyArray<number>;
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad({ axes }),
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad({ axes })]);
 
       const state = input.update();
       expect(state.direction).toBe(Direction.LEFT);
@@ -88,9 +94,7 @@ describe("GamepadInput", () => {
 
     it("detects left stick right", () => {
       const axes = [0.8, 0, 0, 0] as unknown as ReadonlyArray<number>;
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad({ axes }),
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad({ axes })]);
 
       const state = input.update();
       expect(state.direction).toBe(Direction.RIGHT);
@@ -98,9 +102,7 @@ describe("GamepadInput", () => {
 
     it("ignores stick input within deadzone", () => {
       const axes = [0.1, 0.1, 0, 0] as unknown as ReadonlyArray<number>;
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad({ axes }),
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad({ axes })]);
 
       const state = input.update();
       expect(state.direction).toBeNull();
@@ -173,12 +175,7 @@ describe("GamepadInput", () => {
     });
 
     it("returns true when gamepad is connected", () => {
-      mockGetGamepads.mockReturnValue([
-        createMockGamepad(),
-        null,
-        null,
-        null,
-      ]);
+      mockGetGamepads.mockReturnValue([createMockGamepad(), null, null, null]);
       expect(input.isConnected()).toBe(true);
     });
   });

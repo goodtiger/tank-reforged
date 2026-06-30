@@ -1,8 +1,8 @@
 import { BONUS_EXPIRY_DURATION, BONUS_PICKUP_POINTS } from "@/core/Constants";
 import { BonusType } from "@/core/Types";
-import { emit, GameEvent } from "@/systems/EventBus";
-import { Tank } from "./Tank";
+import { GameEvent, emit } from "@/systems/EventBus";
 import Phaser from "phaser";
+import type { Tank } from "./Tank";
 
 const BONUS_SIZE = 24;
 const BONUS_SCALE = 4;
@@ -49,10 +49,8 @@ function drawClock(g: Phaser.GameObjects.Graphics, s: number): void {
   g.fillCircle(cx, cy, r * 0.7);
   g.fillStyle(BONUS_COLORS[BonusType.CLOCK], 1);
   g.fillCircle(cx, cy, r * 0.65);
-  // Hour hand
   g.lineStyle(2, 0x000000, 1);
   g.lineBetween(cx, cy, cx, cy - r * 0.4);
-  // Minute hand
   g.lineBetween(cx, cy, cx + r * 0.3, cy);
 }
 
@@ -62,14 +60,17 @@ function drawShield(g: Phaser.GameObjects.Graphics, s: number): void {
   const bottom = s - 4;
   const mid = s / 2;
   const halfW = s / 2 - 2;
-  g.fillPoints([
-    new Phaser.Math.Vector2(cx, top),
-    new Phaser.Math.Vector2(cx + halfW, mid * 0.6),
-    new Phaser.Math.Vector2(cx + halfW, bottom * 0.7),
-    new Phaser.Math.Vector2(cx, bottom),
-    new Phaser.Math.Vector2(cx - halfW, bottom * 0.7),
-    new Phaser.Math.Vector2(cx - halfW, mid * 0.6),
-  ], true);
+  g.fillPoints(
+    [
+      new Phaser.Math.Vector2(cx, top),
+      new Phaser.Math.Vector2(cx + halfW, mid * 0.6),
+      new Phaser.Math.Vector2(cx + halfW, bottom * 0.7),
+      new Phaser.Math.Vector2(cx, bottom),
+      new Phaser.Math.Vector2(cx - halfW, bottom * 0.7),
+      new Phaser.Math.Vector2(cx - halfW, mid * 0.6),
+    ],
+    true,
+  );
 }
 
 function drawShovel(g: Phaser.GameObjects.Graphics, s: number): void {
@@ -98,14 +99,25 @@ function drawTankIcon(g: Phaser.GameObjects.Graphics, s: number): void {
   g.fillRect(cx - barrelW / 2, cy - barrelH - s * 0.05, barrelW, barrelH);
 }
 
+function drawGrenade(g: Phaser.GameObjects.Graphics, s: number): void {
+  const cx = s / 2;
+  const cy = s / 2 + 2;
+  const bodyR = s / 2 - 4;
+  g.fillStyle(BONUS_COLORS[BonusType.GRENADE], 1);
+  g.fillCircle(cx, cy, bodyR);
+  g.fillStyle(0x444444, 1);
+  g.fillRect(cx - 2, cy - bodyR - 2, 4, 8);
+  g.fillStyle(0xcc8800, 1);
+  g.fillCircle(cx, cy - bodyR - 1, 2);
+}
+
 const BONUS_DRAW_FNS: Record<BonusType, (g: Phaser.GameObjects.Graphics, s: number) => void> = {
   [BonusType.STAR]: (g, s) => {
     g.fillStyle(BONUS_COLORS[BonusType.STAR], 1);
     drawStar(g, s / 2, s / 2, 5, s / 2 - 2, s / 4);
   },
   [BonusType.GRENADE]: (g, s) => {
-    g.fillStyle(BONUS_COLORS[BonusType.GRENADE], 1);
-    g.fillCircle(s / 2, s / 2, s / 2 - 2);
+    drawGrenade(g, s);
   },
   [BonusType.CLOCK]: (g, s) => {
     g.fillStyle(BONUS_COLORS[BonusType.CLOCK], 1);
@@ -221,7 +233,8 @@ export class Bonus {
     if (!this._active || this._isExpired) return;
 
     this._floatTime += deltaTime;
-    const floatOffset = Math.sin((this._floatTime / FLOAT_PERIOD_MS) * Math.PI * 2) * FLOAT_AMPLITUDE;
+    const floatOffset =
+      Math.sin((this._floatTime / FLOAT_PERIOD_MS) * Math.PI * 2) * FLOAT_AMPLITUDE;
     this._sprite.setY(this._position.y + floatOffset);
 
     this._expiryTimer -= deltaTime;

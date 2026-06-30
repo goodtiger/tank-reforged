@@ -5,7 +5,7 @@
  * Deterministic: same level data always produces the same code.
  */
 
-import type { LevelData, EnemyComposition, TileType } from "@/core/Types";
+import type { EnemyComposition, LevelData, TileType } from "@/core/Types";
 import { EnemyType } from "@/core/Types";
 import { GRID_COLS, GRID_ROWS } from "@/levels/schema";
 
@@ -83,9 +83,7 @@ export function encodeLevel(level: LevelData): string {
   parts.push(gridStr);
 
   // Enemies: sorted by type for determinism
-  const sortedEnemies = [...level.enemies].sort((a, b) =>
-    a.type.localeCompare(b.type),
-  );
+  const sortedEnemies = [...level.enemies].sort((a, b) => a.type.localeCompare(b.type));
   let enemyStr = "";
   for (const enemy of sortedEnemies) {
     const char = ENEMY_CHARS[enemy.type];
@@ -145,9 +143,7 @@ export function decodeLevel(code: string): LevelData {
   // Parse grid
   const expectedTiles = GRID_ROWS * GRID_COLS;
   if (gridStr.length !== expectedTiles) {
-    throw new Error(
-      `Invalid grid: expected ${expectedTiles} tiles, got ${gridStr.length}`,
-    );
+    throw new Error(`Invalid grid: expected ${expectedTiles} tiles, got ${gridStr.length}`);
   }
 
   const grid: TileType[][] = [];

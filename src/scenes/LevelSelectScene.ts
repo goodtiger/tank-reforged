@@ -1,6 +1,9 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "@/config/phaser";
 import type { LevelData } from "@/core/Types";
+import { t } from "@/infra/i18n/i18n";
 import { loadLevelSync } from "@/levels";
+import { useSettingsStore } from "@/store/settingsStore";
+import { isSecondLoop, isSecondLoopUnlocked, loadLevelForStage } from "@/systems/SecondLoopSystem";
 import Phaser from "phaser";
 import {
   FONT,
@@ -16,18 +19,15 @@ import {
   hexToNumber,
   transitionTo,
 } from "./shared";
-import { t } from "@/infra/i18n/i18n";
-import { useSettingsStore } from "@/store/settingsStore";
-import { isSecondLoopUnlocked, isSecondLoop, loadLevelForStage } from "@/systems/SecondLoopSystem";
 
 const TOTAL_LEVELS_FIRST_LOOP = 35;
 const TOTAL_LEVELS_SECOND_LOOP = 70;
-const CARD_WIDTH = 72;
-const CARD_HEIGHT = 86;
-const GRID_LEFT = 54;
+const CARD_WIDTH = 64;
+const CARD_HEIGHT = 78;
+const GRID_LEFT = 48;
 const GRID_TOP = 172;
-const GRID_GAP_X = 12;
-const GRID_GAP_Y = 16;
+const GRID_GAP_X = 10;
+const GRID_GAP_Y = 12;
 
 export class LevelSelectScene extends Phaser.Scene {
   private detailText?: Phaser.GameObjects.Text;
@@ -115,11 +115,17 @@ export class LevelSelectScene extends Phaser.Scene {
     isCompleted: boolean,
     isCurrent: boolean,
     isLocked: boolean,
-    isSecondLoop: boolean = false,
+    isSecondLoop = false,
   ): void {
     const card = this.add.container(x, y);
     const graphics = this.add.graphics();
-    const borderColor = isCompleted ? NEON.green : isCurrent ? NEON.gold : isSecondLoop ? NEON.purple : NEON.blue;
+    const borderColor = isCompleted
+      ? NEON.green
+      : isCurrent
+        ? NEON.gold
+        : isSecondLoop
+          ? NEON.purple
+          : NEON.blue;
     const alpha = isLocked ? 0.28 : 0.76;
 
     graphics.fillStyle(hexToNumber(NEON.panelDeep), alpha);
@@ -132,7 +138,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const levelNumber = this.add
       .text(CARD_WIDTH / 2, 21, level.id.toString().padStart(2, "0"), {
         fontFamily: FONT.title,
-        fontSize: "20px",
+        fontSize: "18px",
         color: isLocked ? NEON.muted : isSecondLoop ? NEON.purple : NEON.text,
       })
       .setOrigin(0.5);
@@ -148,20 +154,31 @@ export class LevelSelectScene extends Phaser.Scene {
     }
 
     const stars = this.add
-      .text(CARD_WIDTH / 2, isSecondLoop ? 42 : 52, "★".repeat(level.difficulty), {
+      .text(CARD_WIDTH / 2, isSecondLoop ? 40 : 48, "★".repeat(level.difficulty), {
         fontFamily: FONT.body,
-        fontSize: "13px",
+        fontSize: "12px",
         color: isLocked ? NEON.muted : NEON.gold,
       })
       .setOrigin(0.5);
     const status = this.add
-      .text(CARD_WIDTH / 2, isSecondLoop ? 68 : 72, isCompleted ? t("level_select.completed") : isLocked ? t("level_select.locked") : t("level_select.play"), {
-        fontFamily: FONT.body,
-        fontSize: isCompleted ? "18px" : "10px",
-        color: isCompleted ? NEON.green : isLocked ? NEON.muted : NEON.blue,
-      })
+      .text(
+        CARD_WIDTH / 2,
+        isSecondLoop ? 62 : 66,
+        isCompleted
+          ? t("level_select.completed")
+          : isLocked
+            ? t("level_select.locked")
+            : t("level_select.play"),
+        {
+          fontFamily: FONT.body,
+          fontSize: isCompleted ? "16px" : "9px",
+          color: isCompleted ? NEON.green : isLocked ? NEON.muted : NEON.blue,
+        },
+      )
       .setOrigin(0.5);
-    const hit = this.add.zone(CARD_WIDTH / 2, CARD_HEIGHT / 2, CARD_WIDTH, CARD_HEIGHT).setInteractive({ useHandCursor: true });
+    const hit = this.add
+      .zone(CARD_WIDTH / 2, CARD_HEIGHT / 2, CARD_WIDTH, CARD_HEIGHT)
+      .setInteractive({ useHandCursor: true });
 
     hit.on(Phaser.Input.Events.POINTER_OVER, () => {
       this.selectedLevel = level.id;
@@ -191,8 +208,10 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private updateDetails(level: LevelData, isSecond: boolean): void {
-    const enemies = level.enemies.map((enemy) => `${enemy.type.padEnd(5, " ")} x ${enemy.count}`).join("\n");
-    const spawnMult = isSecond ? " (2x spawn)" : "";
+    const enemies = level.enemies
+      .map((enemy) => `${t(`enemy.${enemy.type}`)} × ${enemy.count}`)
+      .join("\n");
+    const spawnMult = isSecond ? ` (${t("level_select.spawn_mult")})` : "";
     this.detailText?.setText(
       [
         `${t("level_select.title").split(" ")[0]} ${level.id.toString().padStart(2, "0")}`,

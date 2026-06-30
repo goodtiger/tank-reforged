@@ -8,9 +8,9 @@
  * Coordinates with WaveSystem for level start/end.
  */
 
-import { emit, GameEvent } from "@/systems/EventBus";
-import { ScoreSystem } from "@/systems/ScoreSystem";
-import { WaveSystem } from "@/systems/WaveSystem";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type { ScoreSystem } from "@/systems/ScoreSystem";
+import type { WaveSystem } from "@/systems/WaveSystem";
 
 // ---------------------------------------------------------------------------
 // Types

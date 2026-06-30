@@ -41,17 +41,29 @@
 }
 
 body {
-  background:
-    radial-gradient(circle at 20% 18%, color-mix(in srgb, var(--tr-color-blue) 16%, transparent), transparent 28%),
-    radial-gradient(circle at 82% 72%, color-mix(in srgb, var(--tr-color-orange) 14%, transparent), transparent 30%),
-    var(--tr-color-background);
+  background: radial-gradient(
+      circle at 20% 18%,
+      color-mix(in srgb, var(--tr-color-blue) 16%, transparent),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 82% 72%,
+      color-mix(in srgb, var(--tr-color-orange) 14%, transparent),
+      transparent 30%
+    ), var(--tr-color-background);
   color: var(--tr-color-text);
 }
 
 #game-container {
-  background:
-    linear-gradient(color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px, transparent 1px);
+  background: linear-gradient(
+      color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--tr-color-blue) 6%, transparent) 1px,
+      transparent 1px
+    );
   background-size: calc(var(--tr-space-6) * 2) calc(var(--tr-space-6) * 2);
 }
 
@@ -59,7 +71,8 @@ body {
   background: color-mix(in srgb, var(--tr-color-panel-deep) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--tr-color-blue) 72%, transparent);
   border-radius: var(--tr-radius-panel);
-  box-shadow: var(--tr-shadow-glow-blue), inset 0 0 0 1px color-mix(in srgb, var(--tr-color-text) 10%, transparent);
+  box-shadow: var(--tr-shadow-glow-blue), inset 0 0 0 1px
+    color-mix(in srgb, var(--tr-color-text) 10%, transparent);
   backdrop-filter: var(--tr-backdrop-panel);
 }
 
@@ -69,10 +82,7 @@ body {
   border-radius: var(--tr-radius-control);
   box-shadow: var(--tr-shadow-glow-orange);
   color: var(--tr-color-text);
-  transition:
-    box-shadow 120ms ease,
-    transform 120ms ease,
-    border-color 120ms ease;
+  transition: box-shadow 120ms ease, transform 120ms ease, border-color 120ms ease;
 }
 
 .neon-button:hover {

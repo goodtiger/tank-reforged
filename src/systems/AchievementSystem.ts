@@ -13,8 +13,8 @@
  * Shows notification when achievement unlocked.
  */
 
+import type { BonusType } from "@/core/Types";
 import { storage } from "@/infra/storage/LocalStorageAdapter";
-import { BonusType } from "@/core/Types";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -116,33 +116,21 @@ export class AchievementSystem {
    * Check achievements based on current game state.
    * Returns array of newly unlocked achievements, or null if none.
    */
-  check(
-    gameState: GameStateForAchievement,
-  ): AchievementDef[] | null {
+  check(gameState: GameStateForAchievement): AchievementDef[] | null {
     const newlyUnlocked: AchievementDef[] = [];
 
     // firstBlood: kill first enemy
-    if (
-      !this.unlocked.has("firstBlood") &&
-      gameState.totalKills >= 1
-    ) {
+    if (!this.unlocked.has("firstBlood") && gameState.totalKills >= 1) {
       this.unlock("firstBlood", newlyUnlocked);
     }
 
     // noDamage: clear level without losing lives
-    if (
-      !this.unlocked.has("noDamage") &&
-      !gameState.livesLostInLevel &&
-      gameState.totalKills > 0
-    ) {
+    if (!this.unlocked.has("noDamage") && !gameState.livesLostInLevel && gameState.totalKills > 0) {
       this.unlock("noDamage", newlyUnlocked);
     }
 
     // fullArsenal: collect all 6 power-up types in one level
-    if (
-      !this.unlocked.has("fullArsenal") &&
-      gameState.powerUpsCollectedInLevel.size >= 6
-    ) {
+    if (!this.unlocked.has("fullArsenal") && gameState.powerUpsCollectedInLevel.size >= 6) {
       this.unlock("fullArsenal", newlyUnlocked);
     }
 
@@ -156,18 +144,12 @@ export class AchievementSystem {
     }
 
     // completionist: complete all 35 levels
-    if (
-      !this.unlocked.has("completionist") &&
-      gameState.highestStage >= 35
-    ) {
+    if (!this.unlocked.has("completionist") && gameState.highestStage >= 35) {
       this.unlock("completionist", newlyUnlocked);
     }
 
     // survivor: complete all 70 levels (second loop)
-    if (
-      !this.unlocked.has("survivor") &&
-      gameState.secondLoopCompleted
-    ) {
+    if (!this.unlocked.has("survivor") && gameState.secondLoopCompleted) {
       this.unlock("survivor", newlyUnlocked);
     }
 

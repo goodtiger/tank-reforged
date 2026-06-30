@@ -5,16 +5,20 @@
  * Implements the collision matrix from ARCHITECTURE.md §7.2.
  */
 
-import { Bullet } from "@/entities/Bullet";
-import { Tank } from "@/entities/Tank";
-import { PlayerTank } from "@/entities/PlayerTank";
-import { Bonus } from "@/entities/Bonus";
-import { Base } from "@/entities/Base";
-import { emit, GameEvent } from "@/systems/EventBus";
-import { TerrainGroups, TerrainTileData } from "@/systems/TerrainRenderer";
-import { BRICK_DAMAGE_PER_HIT, BRICK_TOTAL_HP, STEEL_DAMAGE_PER_HIT_MAX_FIRE } from "@/core/Physics";
+import {
+  BRICK_DAMAGE_PER_HIT,
+  BRICK_TOTAL_HP,
+  STEEL_DAMAGE_PER_HIT_MAX_FIRE,
+} from "@/core/Physics";
 import { TileType } from "@/core/Types";
-import Phaser from "phaser";
+import type { Base } from "@/entities/Base";
+import type { Bonus } from "@/entities/Bonus";
+import type { Bullet } from "@/entities/Bullet";
+import { PlayerTank } from "@/entities/PlayerTank";
+import type { Tank } from "@/entities/Tank";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type { TerrainGroups, TerrainTileData } from "@/systems/TerrainRenderer";
+import type Phaser from "phaser";
 
 export class CollisionSystem {
   private scene: Phaser.Scene;
@@ -174,7 +178,11 @@ export class CollisionSystem {
     }
 
     this.destroyBullet(bullet);
-    emit(GameEvent.COLLISION_BULLET_WALL, { tileType: TileType.BRICK, col: tileData.col, row: tileData.row });
+    emit(GameEvent.COLLISION_BULLET_WALL, {
+      tileType: TileType.BRICK,
+      col: tileData.col,
+      row: tileData.row,
+    });
   }
 
   private onBulletVsSteel(
@@ -199,7 +207,11 @@ export class CollisionSystem {
       this.reflectBullet(bullet);
     }
 
-    emit(GameEvent.COLLISION_BULLET_WALL, { tileType: TileType.STEEL, col: tileData.col, row: tileData.row });
+    emit(GameEvent.COLLISION_BULLET_WALL, {
+      tileType: TileType.STEEL,
+      col: tileData.col,
+      row: tileData.row,
+    });
   }
 
   private onBulletVsTank(
@@ -225,7 +237,11 @@ export class CollisionSystem {
       if (bulletPlayerId === tankPlayerId) return;
 
       // Different players — friendly fire freeze effect
-      if (bulletPlayerId !== undefined && tankPlayerId !== undefined && bulletPlayerId !== tankPlayerId) {
+      if (
+        bulletPlayerId !== undefined &&
+        tankPlayerId !== undefined &&
+        bulletPlayerId !== tankPlayerId
+      ) {
         if (tank instanceof PlayerTank) {
           tank.freezeFromFriendlyFire();
         }
@@ -285,13 +301,21 @@ export class CollisionSystem {
   // Internal Helpers
   // ---------------------------------------------------------------------------
 
-  private bulletBulletOverlapFilter(
-    obj1: unknown,
-    obj2: unknown,
-  ): boolean {
+  private bulletBulletOverlapFilter(obj1: unknown, obj2: unknown): boolean {
     const sprite1 = obj1 as Phaser.Physics.Arcade.Sprite;
     const sprite2 = obj2 as Phaser.Physics.Arcade.Sprite;
     return sprite1 !== sprite2;
+  }
+
+  /** Callback called when a bullet is destroyed by collision (for BulletSystem cleanup). */
+  private _onBulletDestroyedCallback?: (bulletSprite: Phaser.Physics.Arcade.Sprite) => void;
+
+  setOnBulletDestroyed(callback: (bulletSprite: Phaser.Physics.Arcade.Sprite) => void): void {
+    this._onBulletDestroyedCallback = callback;
+  }
+
+  removeBulletBySprite(bulletSprite: Phaser.Physics.Arcade.Sprite): void {
+    this.bulletGroup.remove(bulletSprite);
   }
 
   private destroyBullet(bullet: Phaser.Physics.Arcade.Sprite): void {
@@ -299,6 +323,9 @@ export class CollisionSystem {
     bullet.setVisible(false);
     const body = bullet.body as Phaser.Physics.Arcade.Body | null;
     if (body) body.enable = false;
+
+    // Notify BulletSystem to recycle the bullet
+    this._onBulletDestroyedCallback?.(bullet);
   }
 
   private destroyTerrain(terrain: Phaser.Physics.Arcade.Sprite): void {

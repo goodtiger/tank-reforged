@@ -1,8 +1,8 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH, HUD_HEIGHT, TILE_SIZE } from "@/config/phaser";
 import type { EnemyCompositionSchema, LevelDataParsed } from "@/levels/schema";
+import { useSettingsStore } from "@/store/settingsStore";
 import Phaser from "phaser";
 import type { z } from "zod";
-import { useSettingsStore } from "@/store/settingsStore";
 
 export const NEON = {
   background: "#0a0a0f",
@@ -26,8 +26,8 @@ export const NEON = {
 } as const;
 
 export const FONT = {
-  title: "Courier New, monospace",
-  body: "Courier New, monospace",
+  title: 'Courier New, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace',
+  body: 'Courier New, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace',
 } as const;
 
 export const STORAGE_KEYS = {
@@ -171,7 +171,10 @@ export function addNeonText(
   return foreground;
 }
 
-export function createNeonButton(scene: Phaser.Scene, options: NeonButtonOptions): Phaser.GameObjects.Container {
+export function createNeonButton(
+  scene: Phaser.Scene,
+  options: NeonButtonOptions,
+): Phaser.GameObjects.Container {
   const borderColor = options.borderColor ?? NEON.orange;
   const fillColor = options.fillColor ?? NEON.panel;
   const textColor = options.textColor ?? NEON.text;
@@ -187,16 +190,44 @@ export function createNeonButton(scene: Phaser.Scene, options: NeonButtonOptions
   const draw = (isHovering: boolean): void => {
     graphic.clear();
     graphic.fillStyle(hexToNumber(fillColor), isHovering ? 0.92 : 0.72);
-    graphic.fillRoundedRect(-options.width / 2, -options.height / 2, options.width, options.height, 8);
+    graphic.fillRoundedRect(
+      -options.width / 2,
+      -options.height / 2,
+      options.width,
+      options.height,
+      8,
+    );
     graphic.lineStyle(isHovering ? 6 : 3, hexToNumber(borderColor), isHovering ? 0.34 : 0.16);
-    graphic.strokeRoundedRect(-options.width / 2 - 3, -options.height / 2 - 3, options.width + 6, options.height + 6, 10);
+    graphic.strokeRoundedRect(
+      -options.width / 2 - 3,
+      -options.height / 2 - 3,
+      options.width + 6,
+      options.height + 6,
+      10,
+    );
     graphic.lineStyle(2, hexToNumber(borderColor), isHovering ? 1 : 0.72);
-    graphic.strokeRoundedRect(-options.width / 2, -options.height / 2, options.width, options.height, 8);
+    graphic.strokeRoundedRect(
+      -options.width / 2,
+      -options.height / 2,
+      options.width,
+      options.height,
+      8,
+    );
 
     const notch = 12;
     graphic.lineStyle(2, hexToNumber(NEON.gold), isHovering ? 0.9 : 0.28);
-    graphic.lineBetween(-options.width / 2, -options.height / 2 + notch, -options.width / 2 + notch, -options.height / 2);
-    graphic.lineBetween(options.width / 2 - notch, options.height / 2, options.width / 2, options.height / 2 - notch);
+    graphic.lineBetween(
+      -options.width / 2,
+      -options.height / 2 + notch,
+      -options.width / 2 + notch,
+      -options.height / 2,
+    );
+    graphic.lineBetween(
+      options.width / 2 - notch,
+      options.height / 2,
+      options.width / 2,
+      options.height / 2 - notch,
+    );
   };
 
   draw(false);
@@ -288,10 +319,19 @@ export function addHudGlass(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
   const hud = scene.add.graphics();
   hud.fillStyle(hexToNumber(NEON.panelDeep), 0.86);
   hud.fillRect(0, 0, CANVAS_WIDTH, HUD_HEIGHT);
+  hud.fillStyle(hexToNumber(NEON.panel), 0.5);
+  hud.fillRoundedRect(18, 8, 146, 32, 8);
+  hud.fillRoundedRect(CANVAS_WIDTH / 2 - 122, 8, 244, 32, 8);
+  hud.fillRoundedRect(CANVAS_WIDTH - 184, 8, 164, 32, 8);
   hud.lineStyle(2, hexToNumber(NEON.blue), 0.45);
   hud.lineBetween(0, HUD_HEIGHT, CANVAS_WIDTH, HUD_HEIGHT);
   hud.lineStyle(1, hexToNumber(NEON.white), 0.08);
   hud.lineBetween(0, HUD_HEIGHT - 4, CANVAS_WIDTH, HUD_HEIGHT - 4);
+  hud.lineStyle(1, hexToNumber(NEON.gold), 0.32);
+  hud.strokeRoundedRect(18, 8, 146, 32, 8);
+  hud.lineStyle(1, hexToNumber(NEON.blue), 0.28);
+  hud.strokeRoundedRect(CANVAS_WIDTH / 2 - 122, 8, 244, 32, 8);
+  hud.strokeRoundedRect(CANVAS_WIDTH - 184, 8, 164, 32, 8);
 
   return hud;
 }

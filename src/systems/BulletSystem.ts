@@ -3,12 +3,12 @@
  * Handles creation, updating, collision detection, and recycling.
  */
 
-import { Bullet, BulletOwner } from "@/entities/Bullet";
 import { Direction } from "@/core/Direction";
 import { ObjectPool } from "@/core/ObjectPool";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { Bullet, type BulletOwner } from "@/entities/Bullet";
 import { FIRE_LEVEL_STATS } from "@/entities/Tank";
-import Phaser from "phaser";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 
 /** Minimum distance between two bullets to consider them overlapping. */
 const BULLET_OVERLAP_RADIUS = 8;
@@ -39,7 +39,16 @@ export class BulletSystem {
    * Returns the bullet if fired successfully, null if at max bullets.
    */
   fire(
-    tank: { fireLevel: number; fire(): { x: number; y: number; direction: Direction; speed: number; fireLevel: number } | null },
+    tank: {
+      fireLevel: number;
+      fire(): {
+        x: number;
+        y: number;
+        direction: Direction;
+        speed: number;
+        fireLevel: number;
+      } | null;
+    },
     ownerType: BulletOwner,
   ): Bullet | null {
     const stats = FIRE_LEVEL_STATS[tank.fireLevel];
@@ -68,10 +77,7 @@ export class BulletSystem {
     this._activeBullets.push(bullet);
     this._bulletCounts.set(tankKey, currentCount + 1);
 
-    emit(
-      ownerType === "player" ? GameEvent.PLAYER_FIRED : GameEvent.ENEMY_FIRED,
-      bullet,
-    );
+    emit(ownerType === "player" ? GameEvent.PLAYER_FIRED : GameEvent.ENEMY_FIRED, bullet);
 
     return bullet;
   }
@@ -124,6 +130,13 @@ export class BulletSystem {
     this._recycleBullet(bullet);
   }
 
+  /** Register an already-created bullet with this system for lifecycle management. */
+  addManagedBullet(bullet: Bullet, ownerType: BulletOwner): void {
+    this._activeBullets.push(bullet);
+    this._bulletCounts.set(ownerType, (this._bulletCounts.get(ownerType) ?? 0) + 1);
+    bullet.sprite.setData("bulletEntity", bullet);
+  }
+
   /** Check for overlapping bullets and mark both for destruction. */
   private _checkBulletVsBullet(): Bullet[] {
     const toDestroy: Bullet[] = [];
@@ -138,9 +151,9 @@ export class BulletSystem {
 
         const dx = a.sprite.x - b.sprite.x;
         const dy = a.sprite.y - b.sprite.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const dist = Math.sqrt(dx * dx + dy * dy);
 
-        if (distance < BULLET_OVERLAP_RADIUS) {
+        if (dist < BULLET_OVERLAP_RADIUS) {
           a.destroy();
           b.destroy();
           toDestroy.push(a, b);
@@ -158,7 +171,6 @@ export class BulletSystem {
     if (index !== -1) {
       this._activeBullets.splice(index, 1);
 
-      // Decrement the count for the bullet's owner
       const ownerType = bullet.ownerType;
       const currentCount = this._bulletCounts.get(ownerType) ?? 0;
       if (currentCount > 0) {

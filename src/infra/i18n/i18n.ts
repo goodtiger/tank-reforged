@@ -11,8 +11,8 @@
 
 import { storage } from "@/infra/storage/LocalStorageAdapter";
 
-import zh from "./zh.json";
 import en from "./en.json";
+import zh from "./zh.json";
 
 // ---------------------------------------------------------------------------
 // Types

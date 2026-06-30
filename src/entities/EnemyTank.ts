@@ -5,7 +5,6 @@
  */
 
 import { Direction } from "@/core/Direction";
-import { EnemyType } from "@/core/Types";
 import {
   ARMOR_HP,
   BULLET_SPEED_FAST,
@@ -18,9 +17,10 @@ import {
   FIRE_RATE_SLOW,
   PLAYER_MOVE_SPEED_MEDIUM,
 } from "@/core/Physics";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { EnemyType } from "@/core/Types";
+import { GameEvent, emit } from "@/systems/EventBus";
+import type Phaser from "phaser";
 import { Tank } from "./Tank";
-import Phaser from "phaser";
 
 /** Per-type enemy stats (PRD §3.2.3). */
 export interface EnemyStats {

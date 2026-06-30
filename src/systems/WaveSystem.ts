@@ -7,10 +7,10 @@
  * are flashing bonus carriers.
  */
 
-import { FLASHING_INDICES, MAX_ENEMIES_ON_SCREEN } from "@/core/Constants";
 import { SPAWN_POINTS } from "@/config/enemies";
-import { EnemyType, LevelData } from "@/core/Types";
-import { emit, GameEvent } from "@/systems/EventBus";
+import { FLASHING_INDICES, MAX_ENEMIES_ON_SCREEN } from "@/core/Constants";
+import type { EnemyType, LevelData } from "@/core/Types";
+import { GameEvent, emit } from "@/systems/EventBus";
 
 // ---------------------------------------------------------------------------
 // Re-exported constants for external consumers

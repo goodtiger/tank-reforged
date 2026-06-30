@@ -7,14 +7,10 @@
  * - Initializes from localStorage on load
  */
 
-import { create } from "zustand";
+import { type Locale, getCurrentLocale, setLocale } from "@/infra/i18n/i18n";
 import { storage } from "@/infra/storage/LocalStorageAdapter";
-import {
-  DEFAULT_SETTINGS,
-  type Keybindings,
-  type Settings,
-} from "@/infra/storage/schemas";
-import { setLocale, getCurrentLocale, type Locale } from "@/infra/i18n/i18n";
+import { DEFAULT_SETTINGS, type Keybindings, type Settings } from "@/infra/storage/schemas";
+import { create } from "zustand";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -29,26 +25,39 @@ const SETTINGS_STORAGE_KEY = "tank_reforged_settings";
 function loadSettings(): Settings {
   const raw = storage.get<unknown>(SETTINGS_STORAGE_KEY, null);
   if (raw === null) {
-    // Initialize locale from stored settings if any, otherwise use auto-detected
-    setLocale(getCurrentLocale());
-    return { ...DEFAULT_SETTINGS };
+    return { ...DEFAULT_SETTINGS, language: getCurrentLocale() };
   }
 
   // Merge with defaults for safety
   try {
     const parsed = raw as Partial<Settings>;
     const merged: Settings = {
-      volume: typeof parsed.volume === "number" ? Math.max(0, Math.min(1, parsed.volume)) : DEFAULT_SETTINGS.volume,
+      volume:
+        typeof parsed.volume === "number"
+          ? Math.max(0, Math.min(1, parsed.volume))
+          : DEFAULT_SETTINGS.volume,
       theme: parsed.theme === "classic" ? "classic" : DEFAULT_SETTINGS.theme,
       crt: typeof parsed.crt === "boolean" ? parsed.crt : DEFAULT_SETTINGS.crt,
-      reduceMotion: typeof parsed.reduceMotion === "boolean" ? parsed.reduceMotion : DEFAULT_SETTINGS.reduceMotion,
-      colorblind: typeof parsed.colorblind === "boolean" ? parsed.colorblind : DEFAULT_SETTINGS.colorblind,
-      language: parsed.language === "zh" ? "zh" : DEFAULT_SETTINGS.language,
-      keybindings: typeof parsed.keybindings === "object" && parsed.keybindings !== null
-        ? parsed.keybindings as Keybindings
-        : DEFAULT_SETTINGS.keybindings,
-      gamepadEnabled: typeof parsed.gamepadEnabled === "boolean" ? parsed.gamepadEnabled : DEFAULT_SETTINGS.gamepadEnabled,
-      showAchievements: typeof parsed.showAchievements === "boolean" ? parsed.showAchievements : DEFAULT_SETTINGS.showAchievements,
+      reduceMotion:
+        typeof parsed.reduceMotion === "boolean"
+          ? parsed.reduceMotion
+          : DEFAULT_SETTINGS.reduceMotion,
+      colorblind:
+        typeof parsed.colorblind === "boolean" ? parsed.colorblind : DEFAULT_SETTINGS.colorblind,
+      language:
+        parsed.language === "zh" ? "zh" : parsed.language === "en" ? "en" : getCurrentLocale(),
+      keybindings:
+        typeof parsed.keybindings === "object" && parsed.keybindings !== null
+          ? (parsed.keybindings as Keybindings)
+          : DEFAULT_SETTINGS.keybindings,
+      gamepadEnabled:
+        typeof parsed.gamepadEnabled === "boolean"
+          ? parsed.gamepadEnabled
+          : DEFAULT_SETTINGS.gamepadEnabled,
+      showAchievements:
+        typeof parsed.showAchievements === "boolean"
+          ? parsed.showAchievements
+          : DEFAULT_SETTINGS.showAchievements,
     };
 
     // Sync locale

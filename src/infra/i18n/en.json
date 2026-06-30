@@ -20,6 +20,7 @@
   "level_select.play": "PLAY",
   "level_select.completed": "✓",
   "level_select.second_loop": "Second Loop",
+  "level_select.spawn_mult": "2x spawn",
 
   "hud.score": "SCORE",
   "hud.stage": "STAGE",
@@ -56,13 +57,22 @@
   "settings.classic": "Classic",
   "settings.crt": "CRT Filter",
   "settings.crt_on": "[● ON]",
-  "settings.crt_off": "[○ ON]",
+  "settings.crt_off": "[○ OFF]",
   "settings.reduce_motion": "Reduce Motion",
   "settings.reduce_motion_on": "[● ON]",
-  "settings.reduce_motion_off": "[○ ON]",
+  "settings.reduce_motion_off": "[○ OFF]",
   "settings.colorblind": "High Contrast",
   "settings.colorblind_on": "[● ON]",
-  "settings.colorblind_off": "[○ ON]",
+  "settings.colorblind_off": "[○ OFF]",
+  "settings.language": "Language",
+  "settings.language_zh": "中文",
+  "settings.language_en": "English",
+
+  "enemy.basic": "Basic",
+  "enemy.fast": "Fast",
+  "enemy.power": "Power",
+  "enemy.armor": "Armor",
+
   "settings.controls": "Controls",
   "settings.remap": "Remap Keys",
   "settings.move": "Move",
@@ -106,6 +116,13 @@
   "achievement.speedRunner": "Speed Runner: Clear a level in under 60 seconds",
   "achievement.completionist": "Completionist: Complete all 35 levels",
   "achievement.survivor": "Survivor: Complete all 70 levels",
+
+  "boot.title": "TANK REFORGED",
+  "boot.loading": "Loading",
+  "boot.loading_complete": "Loading complete",
+
+  "level_editor.code_copied": "Code copied!",
+  "level_editor.level_name_prompt": "Level name:",
 
   "theme.neon": "Neon",
   "theme.classic": "Classic",

@@ -57,17 +57,33 @@ export class KeyboardInput {
   isJustDown(action: Action): boolean {
     switch (action) {
       case "up":
-        return Phaser.Input.Keyboard.JustDown(this.cursors.up) || Phaser.Input.Keyboard.JustDown(this.wKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
+          Phaser.Input.Keyboard.JustDown(this.wKey)
+        );
       case "down":
-        return Phaser.Input.Keyboard.JustDown(this.cursors.down) || Phaser.Input.Keyboard.JustDown(this.sKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.cursors.down) ||
+          Phaser.Input.Keyboard.JustDown(this.sKey)
+        );
       case "left":
-        return Phaser.Input.Keyboard.JustDown(this.cursors.left) || Phaser.Input.Keyboard.JustDown(this.aKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.cursors.left) ||
+          Phaser.Input.Keyboard.JustDown(this.aKey)
+        );
       case "right":
-        return Phaser.Input.Keyboard.JustDown(this.cursors.right) || Phaser.Input.Keyboard.JustDown(this.dKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.cursors.right) ||
+          Phaser.Input.Keyboard.JustDown(this.dKey)
+        );
       case "fire":
-        return Phaser.Input.Keyboard.JustDown(this.jKey) || Phaser.Input.Keyboard.JustDown(this.spaceKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.jKey) || Phaser.Input.Keyboard.JustDown(this.spaceKey)
+        );
       case "pause":
-        return Phaser.Input.Keyboard.JustDown(this.pKey) || Phaser.Input.Keyboard.JustDown(this.escKey);
+        return (
+          Phaser.Input.Keyboard.JustDown(this.pKey) || Phaser.Input.Keyboard.JustDown(this.escKey)
+        );
     }
   }
 

@@ -58,12 +58,16 @@ export class TouchInput {
 
     this.dpadGraphics.lineStyle(2, 0xffffff, 0.3);
     this.dpadGraphics.lineBetween(
-      this.dPadCenterX, this.dPadCenterY - DPAD_RADIUS + 10,
-      this.dPadCenterX, this.dPadCenterY + DPAD_RADIUS - 10,
+      this.dPadCenterX,
+      this.dPadCenterY - DPAD_RADIUS + 10,
+      this.dPadCenterX,
+      this.dPadCenterY + DPAD_RADIUS - 10,
     );
     this.dpadGraphics.lineBetween(
-      this.dPadCenterX - DPAD_RADIUS + 10, this.dPadCenterY,
-      this.dPadCenterX + DPAD_RADIUS - 10, this.dPadCenterY,
+      this.dPadCenterX - DPAD_RADIUS + 10,
+      this.dPadCenterY,
+      this.dPadCenterX + DPAD_RADIUS - 10,
+      this.dPadCenterY,
     );
 
     // Fire button visual
@@ -72,6 +76,12 @@ export class TouchInput {
     this.fireGraphics.fillCircle(this.fireButtonX, this.fireButtonY, FIRE_BUTTON_RADIUS);
     this.fireGraphics.lineStyle(3, 0xff4444, 0.5);
     this.fireGraphics.strokeCircle(this.fireButtonX, this.fireButtonY, FIRE_BUTTON_RADIUS);
+
+    canvas.addEventListener("touchstart", this.handleTouchStart, { passive: false });
+    canvas.addEventListener("touchmove", this.handleTouchMove, { passive: false });
+    canvas.addEventListener("touchend", this.handleTouchEnd, { passive: false });
+    canvas.addEventListener("touchcancel", this.handleTouchEnd, { passive: false });
+    this.isActive = true;
   }
 
   /** Get current touch input state. */
@@ -192,15 +202,19 @@ export class TouchInput {
 
     this.dpadGraphics.lineStyle(2, 0xffffff, 0.3);
     this.dpadGraphics.lineBetween(
-      this.dPadCenterX, this.dPadCenterY - DPAD_RADIUS + 10,
-      this.dPadCenterX, this.dPadCenterY + DPAD_RADIUS - 10,
+      this.dPadCenterX,
+      this.dPadCenterY - DPAD_RADIUS + 10,
+      this.dPadCenterX,
+      this.dPadCenterY + DPAD_RADIUS - 10,
     );
     this.dpadGraphics.lineBetween(
-      this.dPadCenterX - DPAD_RADIUS + 10, this.dPadCenterY,
-      this.dPadCenterX + DPAD_RADIUS - 10, this.dPadCenterY,
+      this.dPadCenterX - DPAD_RADIUS + 10,
+      this.dPadCenterY,
+      this.dPadCenterX + DPAD_RADIUS - 10,
+      this.dPadCenterY,
     );
 
-    if (direction) {
+    if (direction !== null) {
       const indicatorDistance = DPAD_RADIUS * 0.6;
       let ix = this.dPadCenterX;
       let iy = this.dPadCenterY;

@@ -129,6 +129,7 @@ export class MockSprite {
   });
   setOrigin = vi.fn().mockReturnThis();
   setScale = vi.fn().mockReturnThis();
+  setDisplaySize = vi.fn().mockReturnThis();
   setTexture = vi.fn((key: string) => {
     this.texture.key = key;
     return this;
@@ -174,6 +175,7 @@ interface FactoryRegistry {
   text: ReturnType<typeof vi.fn>;
   group: ReturnType<typeof vi.fn>;
   container: ReturnType<typeof vi.fn>;
+  circle: ReturnType<typeof vi.fn>;
 }
 
 interface PhysicsRegistry {
@@ -192,7 +194,7 @@ interface PhysicsRegistry {
 export class MockScene {
   events = new MockEventEmitter();
   scale = { width: 832, height: 880 };
-  cameras = { main: { setBackgroundColor: vi.fn(), setBounds: vi.fn() } };
+  cameras = { main: { setBackgroundColor: vi.fn(), setBounds: vi.fn(), shake: vi.fn() } };
   input = {
     keyboard: {
       createCursorKeys: vi.fn(() => ({
@@ -249,6 +251,7 @@ export class MockScene {
       destroy: vi.fn(),
       setDepth: vi.fn().mockReturnThis(),
       setScale: vi.fn().mockReturnThis(),
+      setAlpha: vi.fn().mockReturnThis(),
     })),
     text: vi.fn(() => ({
       setOrigin: vi.fn().mockReturnThis(),
@@ -263,6 +266,30 @@ export class MockScene {
       clear: vi.fn(),
     })),
     container: vi.fn(() => ({ add: vi.fn(), destroy: vi.fn() })),
+    circle: vi.fn(() => {
+      const data = new Map<string, unknown>();
+      const c: Record<string, unknown> = {
+        x: 0,
+        y: 0,
+        radius: 6,
+        alpha: 1,
+        setPosition: vi.fn((x: number, y: number) => {
+          c.x = x;
+          c.y = y;
+          return c;
+        }),
+        setRadius: vi.fn(() => c),
+        setAlpha: vi.fn(() => c),
+        setDepth: vi.fn(() => c),
+        destroy: vi.fn(),
+        setData: vi.fn((k: string, v: unknown) => {
+          data.set(k, v);
+          return c;
+        }),
+        getData: vi.fn((k: string) => data.get(k)),
+      };
+      return c;
+    }),
   };
   physics: PhysicsRegistry = {
     add: {

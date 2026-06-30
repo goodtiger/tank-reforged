@@ -4,15 +4,7 @@ import { z } from "zod";
 // Enum schemas
 // ---------------------------------------------------------------------------
 
-export const TileTypeSchema = z.enum([
-  "empty",
-  "brick",
-  "steel",
-  "water",
-  "grass",
-  "ice",
-  "base",
-]);
+export const TileTypeSchema = z.enum(["empty", "brick", "steel", "water", "grass", "ice", "base"]);
 
 export const EnemyTypeSchema = z.enum(["basic", "fast", "power", "armor"]);
 
@@ -63,9 +55,7 @@ export function validateLevel(data: unknown): LevelData {
   // Step 1: Zod schema validation
   const result = LevelDataSchema.safeParse(data);
   if (!result.success) {
-    const issues = result.error.errors
-      .map((e) => `${e.path.join(".")}: ${e.message}`)
-      .join("; ");
+    const issues = result.error.errors.map((e) => `${e.path.join(".")}: ${e.message}`).join("; ");
     throw new Error(`Level schema validation failed: ${issues}`);
   }
 
@@ -73,9 +63,7 @@ export function validateLevel(data: unknown): LevelData {
 
   // Step 2: Grid dimension validation
   if (parsed.grid.length !== GRID_ROWS) {
-    throw new Error(
-      `Grid must have exactly ${GRID_ROWS} rows, got ${parsed.grid.length}`,
-    );
+    throw new Error(`Grid must have exactly ${GRID_ROWS} rows, got ${parsed.grid.length}`);
   }
 
   for (let row = 0; row < parsed.grid.length; row++) {
@@ -87,14 +75,9 @@ export function validateLevel(data: unknown): LevelData {
   }
 
   // Step 3: Enemy count validation
-  const totalEnemies = parsed.enemies.reduce(
-    (sum, e) => sum + e.count,
-    0,
-  );
+  const totalEnemies = parsed.enemies.reduce((sum, e) => sum + e.count, 0);
   if (totalEnemies !== TOTAL_ENEMY_COUNT) {
-    throw new Error(
-      `Enemy counts must sum to exactly ${TOTAL_ENEMY_COUNT}, got ${totalEnemies}`,
-    );
+    throw new Error(`Enemy counts must sum to exactly ${TOTAL_ENEMY_COUNT}, got ${totalEnemies}`);
   }
 
   return parsed as LevelData;
